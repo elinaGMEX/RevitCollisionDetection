@@ -15,7 +15,15 @@ $version=$versionMatch.Groups[1].Value
 $package=Join-Path $OutputRoot ('RevitCollisionDetection-'+$version)
 New-Item -ItemType Directory -Path $package -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $source 'release/SectionCheck.dll'),(Join-Path $source 'settings.json') -Destination $package -Force
-foreach($file in @('Install.cmd','Install.ps1','Uninstall.ps1')){Copy-Item -LiteralPath (Join-Path $repo ('installer/'+$file)) -Destination $package -Force}
+foreach($file in @('Install.cmd','Install.ps1','Uninstall.ps1')){
+ $original=Join-Path $repo ('installer/'+$file)
+ $destination=Join-Path $package $file
+ if([IO.Path]::GetExtension($file) -eq '.ps1'){
+  # Windows PowerShell 5.1 otherwise treats UTF-8 without BOM as the system ANSI code page.
+  $script=[IO.File]::ReadAllText($original,[Text.Encoding]::UTF8) -replace '\r?\n',"`r`n"
+  [IO.File]::WriteAllText($destination,$script,[Text.UTF8Encoding]::new($true))
+ }else{Copy-Item -LiteralPath $original -Destination $destination -Force}
+}
 Copy-Item -LiteralPath (Join-Path $repo 'README.md') -Destination $package -Force
 New-Item -ItemType Directory -Path (Join-Path $package 'docs') -Force | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $repo 'docs') -Filter '*.md' -File | Copy-Item -Destination (Join-Path $package 'docs') -Force

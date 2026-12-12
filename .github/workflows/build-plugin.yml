@@ -43,6 +43,10 @@ jobs:
           $hash = (Get-FileHash -LiteralPath $stable -Algorithm SHA256).Hash.ToLowerInvariant()
           [IO.File]::WriteAllText("$stable.sha256", "$hash  RevitCollisionDetection-Revit2023.zip`n")
 
+      - name: Verify installer with Windows PowerShell 5.1
+        shell: powershell
+        run: ./scripts/Test-Installers.ps1 -Archive ./dist/RevitCollisionDetection-Revit2023.zip
+
       - name: Upload installable plugin archive
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

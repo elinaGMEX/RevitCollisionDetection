@@ -8,6 +8,10 @@ try{
   if(@($files | Where-Object Name -eq $name).Count -ne 1){throw ('Missing or duplicate package entry: '+$name)}
  }
  if(@($files | Where-Object {$_.Name -match '^(RevitAPI|RevitAPIUI|AdWindows)\.dll$'}).Count){throw 'Revit reference assemblies must not be shipped.'}
+ foreach($script in @($files | Where-Object {$_.Name -like '*.ps1'})){
+  $stream=$script.Open()
+  try{if($stream.ReadByte() -ne 239 -or $stream.ReadByte() -ne 187 -or $stream.ReadByte() -ne 191){throw ('PowerShell script must use UTF-8 with BOM: '+$script.Name)}}finally{$stream.Dispose()}
+ }
  function ReadEntry([string]$name){$entry=$files | Where-Object Name -eq $name;$reader=[IO.StreamReader]::new($entry.Open());try{return $reader.ReadToEnd()}finally{$reader.Dispose()}}
  $dll=$files | Where-Object Name -eq 'SectionCheck.dll'
  $stream=$dll.Open()

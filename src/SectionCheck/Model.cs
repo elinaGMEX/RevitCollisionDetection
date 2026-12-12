@@ -54,7 +54,7 @@ public class ElementInfo {
 public class LinkInfo { public string Model,Path,Name,Status,ReferenceType,FilePath; public bool RequiredForHost;public double[] Transform; }
 public class Summary { public string Group; public int Found,Fixed,Remaining,Unverified,Excluded; }
 public class CheckReport {
- public string EngineVersion="0.1.6", RunId=Guid.NewGuid().ToString("N"), Section, Model, StartedUtc, FinishedUtc, Status;
+ public string EngineVersion="0.1.7", RunId=Guid.NewGuid().ToString("N"), Section, Model, StartedUtc, FinishedUtc, Status;
  public List<FloorChoice> SelectedFloors=new List<FloorChoice>();public List<FloorResult> FloorResults=new List<FloorResult>();
  public string CheckMode;
  public string ScopeSource; public double[] ScopeMinMm,ScopeMaxMm;public double[][] ScopePolygonMm;

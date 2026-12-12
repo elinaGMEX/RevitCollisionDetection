@@ -1,4 +1,4 @@
-param([string]$AddinsRoot=(Join-Path $env:APPDATA 'Autodesk\Revit\Addins\2023'))
+﻿param([string]$AddinsRoot=(Join-Path $env:APPDATA 'Autodesk\Revit\Addins\2023'))
 $ErrorActionPreference='Stop'
 $base=[IO.Path]::GetFullPath($AddinsRoot)
 $target=[IO.Path]::GetFullPath((Join-Path $base 'SectionCheck'))
