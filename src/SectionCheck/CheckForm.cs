@@ -28,7 +28,7 @@ internal class CheckForm : Form {
   selectors.Controls.Add(new Label{Text="Секция №",AutoSize=true,Margin=new Padding(0,6,6,0)},0,0);selectors.Controls.Add(section,1,0);
   selectors.Controls.Add(new Label{Text="Этаж",AutoSize=true,Margin=new Padding(0,6,6,0)},0,1);selectors.Controls.Add(floorList,1,1);top.Controls.Add(selectors);
   floorList.SelectedIndexChanged+=(s,e)=>{var floor=floorList.SelectedItem as FloorChoice;selectedFloors=floor==null?new List<FloorChoice>():floor.Key=="*"?availableFloors.ToList():new List<FloorChoice>{floor};if(report!=null&&floor!=null)SetMessage("Выбрано: "+floor.Name+". Нажмите «Проверить / перепроверить» для новой проверки.");};
-  var mainActions=new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false,Margin=new Padding(0)};top.Controls.Add(mainActions);StylePrimary(Add(mainActions,"Проверить / перепроверить",Run));StylePrimary(Add(mainActions,"Показать на плане",ShowIssue));
+  var mainActions=new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,WrapContents=false,Margin=new Padding(0)};top.Controls.Add(mainActions);Add(mainActions,"Проверить / перепроверить",Run);Add(mainActions,"Показать на плане",ShowIssue);
   Add(top,"Отчёт",OpenReport);Add(top,"Сохранить PDF",SavePdf);Add(top,"Полнота проверки",ShowCoverage);Add(top,"Границы секции",EditScope);Add(top,"Исключить пару",Exclude);Add(top,"Настройки",EditConfig);
   var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(8)};bottom.Controls.Add(status);
   grid.Dock=DockStyle.None;grid.Height=400;grid.Visible=false;Controls.Add(categories);Controls.Add(missingSystems);Controls.Add(top);Controls.Add(bottom);
@@ -43,7 +43,6 @@ internal class CheckForm : Form {
  }
  void RefreshSections(){var current=section.Text;var values=SectionCatalog.Collect(app.ActiveUIDocument.Document,Settings.Load(config));section.BeginUpdate();try{section.Items.Clear();section.Items.AddRange(values.Cast<object>().ToArray());section.Text=current;}finally{section.EndUpdate();}}
  Button Add(FlowLayoutPanel p,string name,EventHandler handler){var b=new Button{Text=name,AutoSize=true};b.Click+=handler;p.Controls.Add(b);buttons.Add(b);return b;}
- void StylePrimary(Button button){button.BackColor=System.Drawing.Color.FromArgb(0,102,204);button.ForeColor=System.Drawing.Color.White;button.UseVisualStyleBackColor=false;button.FlatStyle=FlatStyle.Flat;button.FlatAppearance.BorderSize=0;button.FlatAppearance.MouseOverBackColor=System.Drawing.Color.FromArgb(0,82,174);button.FlatAppearance.MouseDownBackColor=System.Drawing.Color.FromArgb(0,64,140);button.Font=new System.Drawing.Font(Font,System.Drawing.FontStyle.Bold);button.Padding=new Padding(10,7,10,7);button.Margin=new Padding(3,5,8,3);}
  void Run(object sender,EventArgs e) {
   if(String.IsNullOrWhiteSpace(section.Text)){MessageBox.Show(this,"Введите номер секции.");return;}
   if(selectedFloors.Count==0){MessageBox.Show(this,"Выберите хотя бы один этаж.");return;}
