@@ -4,6 +4,18 @@
 
 Для работы установленного плагина не нужны Codex, ChatGPT, MCP или интернет. Текущая версия: **0.1.6**.
 
+## Скачать готовый плагин
+
+**[Скачать актуальный ZIP для Revit 2023](https://github.com/elinaGMEX/RevitCollisionDetection/releases/latest/download/RevitCollisionDetection-Revit2023.zip)**
+
+[![Сборка плагина](https://github.com/elinaGMEX/RevitCollisionDetection/actions/workflows/build-plugin.yml/badge.svg)](https://github.com/elinaGMEX/RevitCollisionDetection/actions/workflows/build-plugin.yml)
+
+Архив автоматически собирается после каждого изменения `main` и публикуется в [Releases](https://github.com/elinaGMEX/RevitCollisionDetection/releases/latest). Постоянная ссылка выше ведёт на последнюю успешно опубликованную сборку. При ошибке новой сборки предыдущий исправный архив остаётся доступным.
+
+Локально компилировать исходники или запускать сборочные скрипты не нужно. Распакуйте ZIP, закройте Revit и запустите **`Install.cmd`**. Установка в Revit остаётся необходимой.
+
+В [GitHub Actions](https://github.com/elinaGMEX/RevitCollisionDetection/actions/workflows/build-plugin.yml) также сохраняется артефакт `RevitCollisionDetection-Revit2023` с ZIP и контрольной суммой. Внутри установочного комплекта `build-info.json` содержит версию и коммит исходников.
+
 ## Возможности
 
 - Выбор секции и этажа из списков. Подвал выбран по умолчанию; последний пункт списка этажей — «Все этажи».
@@ -31,8 +43,9 @@
 ## Требования
 
 - Windows x64 и Autodesk Revit **2023**.
-- Для сборки: установленный Revit 2023, .NET Framework 4.x и Windows PowerShell.
-- Библиотеки `RevitAPI.dll`, `RevitAPIUI.dll` и `AdWindows.dll` берутся из установленного Revit и не включаются в репозиторий или установочный архив.
+- Для локальной сборки: установленный Revit 2023, .NET Framework 4.x и Windows PowerShell.
+- GitHub Actions собирает плагин на `windows-2022` без установки Revit: используются фиксированные reference-сборки Revit 2023 из NuGet, с проверкой SHA256 по `scripts/revit-api.lock.json`.
+- Библиотеки `RevitAPI.dll`, `RevitAPIUI.dll` и `AdWindows.dll` нужны только при компиляции; они не включаются в репозиторий или установочный архив.
 
 ## Сборка
 
@@ -56,7 +69,7 @@
 .\scripts\Build-Package.ps1
 ```
 
-Архив и распакованный комплект появятся в `dist/`. Параметр `-RevitPath` также поддерживается.
+Архив и распакованный комплект появятся в `dist/`. Параметр `-RevitPath` также поддерживается. Подробности автоматической сборки: [docs/CI.md](docs/CI.md).
 
 ## Установка
 

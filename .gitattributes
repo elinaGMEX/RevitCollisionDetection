@@ -4,4 +4,5 @@
 *.cmd text eol=crlf
 *.md text eol=lf
 *.json text eol=lf
+*.yml text eol=lf
 *.png binary

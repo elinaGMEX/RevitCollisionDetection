@@ -2,6 +2,7 @@
 /outputs/
 /.codex-attachments/
 /dist/
+/.build/
 /.vs/
 **/bin/
 **/obj/

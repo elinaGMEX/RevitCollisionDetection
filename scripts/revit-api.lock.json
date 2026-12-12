@@ -1,0 +1,20 @@
+{
+  "version": "2023.0.1",
+  "packages": [
+    {
+      "id": "Nice3point.Revit.Api.RevitAPI",
+      "assembly": "RevitAPI.dll",
+      "sha256": "ED95C083A7B362BB7D866AEA0B7C91DA38E4036F91E1F9DCCEB482233DB0FEA1"
+    },
+    {
+      "id": "Nice3point.Revit.Api.RevitAPIUI",
+      "assembly": "RevitAPIUI.dll",
+      "sha256": "7890C4AC3CDA06744C998A1C8778AF2E639EDE4EF7E81BBCD167C93C333AD730"
+    },
+    {
+      "id": "Nice3point.Revit.Api.AdWindows",
+      "assembly": "AdWindows.dll",
+      "sha256": "9DA0423BE2372628BC84D142511FE3118ADB03364E8EB43BFF3AB3CB49F4F5F5"
+    }
+  ]
+}

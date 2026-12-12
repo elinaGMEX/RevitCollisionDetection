@@ -1,0 +1,94 @@
+name: Build Revit 2023 plugin
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: revit2023-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Restore pinned Revit 2023 reference assemblies
+        shell: pwsh
+        run: ./scripts/Restore-RevitApi.ps1
+
+      - name: Compile and package
+        shell: pwsh
+        run: |
+          ./scripts/Build-Package.ps1 `
+            -RevitPath (Join-Path $PWD '.build/revit2023') `
+            -SourceCommit $env:GITHUB_SHA `
+            -BuildUrl "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
+          $package = Get-ChildItem dist -Filter 'RevitCollisionDetection-*.zip' | Select-Object -First 1
+          if (!$package) { throw 'Build did not produce an archive.' }
+          ./scripts/Test-Package.ps1 -Archive $package.FullName -ExpectedCommit $env:GITHUB_SHA
+          $stable = Join-Path $PWD 'dist/RevitCollisionDetection-Revit2023.zip'
+          Copy-Item -LiteralPath $package.FullName -Destination $stable
+          $hash = (Get-FileHash -LiteralPath $stable -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText("$stable.sha256", "$hash  RevitCollisionDetection-Revit2023.zip`n")
+
+      - name: Upload installable plugin archive
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: RevitCollisionDetection-Revit2023
+          path: |
+            dist/RevitCollisionDetection-Revit2023.zip
+            dist/RevitCollisionDetection-Revit2023.zip.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified package
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: RevitCollisionDetection-Revit2023
+          path: package
+
+      - name: Publish latest successful build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd package
+          sha256sum --check RevitCollisionDetection-Revit2023.zip.sha256
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$head_sha" != "$GITHUB_SHA" ]; then
+            echo 'A newer commit is already on main; its workflow will publish the next release.'
+            exit 0
+          fi
+          tag="build-$GITHUB_RUN_NUMBER"
+          printf 'Автоматическая сборка плагина для Revit 2023.\n\nКоммит: `%s`\n\n[Результат сборки](%s/%s/actions/runs/%s)\n\nСкачайте ZIP, распакуйте, закройте Revit и запустите Install.cmd. Локальная сборка не требуется.\n' \
+            "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > release-notes.md
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Revit 2023 — build $GITHUB_RUN_NUMBER" --draft --notes-file release-notes.md
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" \
+            RevitCollisionDetection-Revit2023.zip RevitCollisionDetection-Revit2023.zip.sha256 --clobber
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest --notes-file release-notes.md
+          printf '### Готовый плагин\n\n[Скачать актуальный ZIP](%s/%s/releases/latest/download/RevitCollisionDetection-Revit2023.zip)\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
