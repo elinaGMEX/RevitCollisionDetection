@@ -45,7 +45,7 @@ public static class Json {
  public static string Write(object value) { return new JavaScriptSerializer{MaxJsonLength=int.MaxValue,RecursionLimit=300}.Serialize(value); }
  public static T Read<T>(string text) { return new JavaScriptSerializer{MaxJsonLength=int.MaxValue,RecursionLimit=300}.Deserialize<T>(text); }
 }
-public class Issue { public string Group, Kind, Reason, TechnicalReason, Key, LevelKey; public string[] Floors;public ElementInfo A,B; public double[] PointMm; public double? DepthMm; public string Responsible; }
+public class Issue { public string Group, Kind, Reason, TechnicalReason, Key, LevelKey; public string[] Floors,Sections;public ElementInfo A,B; public double[] PointMm; public double? DepthMm; public string Responsible; }
 public class ElementInfo {
  public string Key, UniqueId, Model, File, InstancePath, Name, System, Group, GeometrySource;
  public int Id; public bool HasBody;
@@ -54,7 +54,8 @@ public class ElementInfo {
 public class LinkInfo { public string Model,Path,Name,Status,ReferenceType,FilePath; public bool RequiredForHost;public double[] Transform; }
 public class Summary { public string Group; public int Found,Fixed,Remaining,Unverified,Excluded; }
 public class CheckReport {
- public string EngineVersion="0.1.7", RunId=Guid.NewGuid().ToString("N"), Section, Model, StartedUtc, FinishedUtc, Status;
+ public string EngineVersion="0.1.8", RunId=Guid.NewGuid().ToString("N"), Section, Model, StartedUtc, FinishedUtc, Status;
+ public List<string> SelectedSections=new List<string>();public List<CheckReport> SectionReports=new List<CheckReport>();
  public List<FloorChoice> SelectedFloors=new List<FloorChoice>();public List<FloorResult> FloorResults=new List<FloorResult>();
  public string CheckMode;
  public string ScopeSource; public double[] ScopeMinMm,ScopeMaxMm;public double[][] ScopePolygonMm;

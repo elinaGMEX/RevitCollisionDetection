@@ -8,7 +8,7 @@ namespace SectionCheck {
 public static class Reporting {
  static string E(object v) {return WebUtility.HtmlEncode(v==null?"":Convert.ToString(v));}
  public static string Save(CheckReport r,string folder) {
-  Directory.CreateDirectory(folder);string name="section-"+Safe(r.Section)+"-"+r.RunId;
+  Directory.CreateDirectory(folder);string name="section-"+(r.Section.Length>60?"multiple":Safe(r.Section))+"-"+r.RunId;
   File.WriteAllText(Path.Combine(folder,name+".json"),Json.Write(r),new UTF8Encoding(false));
   var s=new StringBuilder("<!doctype html><html lang='ru'><meta charset='utf-8'><title>Проверка секции</title><style>body{font:14px Segoe UI,sans-serif;margin:28px;color:#16212c}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border:1px solid #bcc7d0;padding:7px;text-align:left;vertical-align:top}th{background:#edf2f6}small{color:#536270}h1{font-size:24px}h2{font-size:19px}pre{white-space:pre-wrap}</style>");
   s.Append("<h1>Секция №"+E(r.Section)+" — "+E(r.Status)+"</h1><p>Этажи: "+E(r.SelectedFloors.Count>0?String.Join(", ",r.SelectedFloors.Select(f=>f.Name)):"не определены")+".</p><p>Запуск "+E(r.RunId)+"; "+E(r.StartedUtc)+" UTC. "+E(r.CoordinateSystem)+".</p>");
@@ -34,8 +34,8 @@ public static class Reporting {
   s.Append("<details><summary style='font-size:18px;font-weight:600;padding:14px;background:#edf2f6;margin:8px 0;cursor:pointer'>"+E(IssueCategories.Names[index])+" — коллизий: "+remaining.Count+"; не проверено: "+unknown.Count+"</summary>");Table(s,"Коллизии",remaining);if(unknown.Count>0)Table(s,"Не удалось проверить",unknown);if(touches.Count>0)Table(s,"Касания",touches);s.Append("</details>");
  }}
  static void Table(StringBuilder s,string title,List<Issue> issues) {
-  s.Append("<h2>"+E(title)+" ("+issues.Count+")</h2><table><tr><th>Этажи</th><th>Группа / тип</th><th>Первый элемент</th><th>Второй элемент</th><th>Координаты, мм</th><th>Глубина, мм</th><th>Ответственный / замечание</th></tr>");
-  foreach(var i in issues)s.Append("<tr><td>"+E(String.Join(", ",i.Floors??new string[0]))+"</td><td>"+E(i.Group)+"<br>"+E(i.Kind)+"</td><td>"+Element(i.A)+"</td><td>"+Element(i.B)+"</td><td>"+E(Point(i.PointMm))+"</td><td>"+E(i.DepthMm.HasValue?i.DepthMm.Value.ToString("F3"):"не определена")+"</td><td>"+E(i.Responsible)+"<br>"+E(i.Reason)+"</td></tr>");s.Append("</table>");
+  s.Append("<h2>"+E(title)+" ("+issues.Count+")</h2><table><tr><th>Секции</th><th>Этажи</th><th>Группа / тип</th><th>Первый элемент</th><th>Второй элемент</th><th>Координаты, мм</th><th>Глубина, мм</th><th>Ответственный / замечание</th></tr>");
+  foreach(var i in issues)s.Append("<tr><td>"+E(String.Join(", ",i.Sections??new string[0]))+"</td><td>"+E(String.Join(", ",i.Floors??new string[0]))+"</td><td>"+E(i.Group)+"<br>"+E(i.Kind)+"</td><td>"+Element(i.A)+"</td><td>"+Element(i.B)+"</td><td>"+E(Point(i.PointMm))+"</td><td>"+E(i.DepthMm.HasValue?i.DepthMm.Value.ToString("F3"):"не определена")+"</td><td>"+E(i.Responsible)+"<br>"+E(i.Reason)+"</td></tr>");s.Append("</table>");
  }
  static string Element(ElementInfo e) {return e==null?"": "<strong>"+E(e.Group)+" — ID "+E(e.Id)+"</strong><br>"+E(e.Name)+"<br>Система: "+E(e.System)+"<br>Файл: "+E(e.File)+"<br><small>"+E(e.InstancePath)+"</small>";}
  static string Point(double[] p) {return p==null?"не определены":String.Join("; ",p.Select(x=>x.ToString("F2")));}

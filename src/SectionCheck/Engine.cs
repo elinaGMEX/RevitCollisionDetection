@@ -31,7 +31,8 @@ public static class Engine {
   report.FloorResults.Add(new FloorResult{Key=floor.Key,Name=floor.Name,MinMm=report.ScopeMinMm,MaxMm=report.ScopeMaxMm,ScopeConfirmed=scope.Confirmed,ScopeSource=scope.Source});
   Finish(report);return report;
  }
- static void Finish(CheckReport r) {
+ internal static void Finish(CheckReport r) {
+  if(r.SelectedSections.Count==0&&!String.IsNullOrWhiteSpace(r.Section))r.SelectedSections.Add(r.Section);foreach(var issue in r.Remaining.Concat(r.Unverified).Concat(r.Touches).Concat(r.Resolved))if(issue.Sections==null)issue.Sections=new[]{r.Section};
   foreach(var group in Collisions.Matrix) {
    var remaining=r.Remaining.Where(x=>x.Group==group).Select(x=>x.Key).Distinct().Count();
    int unknown=r.Unverified.Count(x=>x.Group==group||x.B==null&&GroupContains(group,x.Group));
