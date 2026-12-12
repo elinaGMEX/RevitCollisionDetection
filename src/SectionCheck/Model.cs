@@ -1,0 +1,89 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Web.Script.Serialization;
+using Autodesk.Revit.DB;
+
+namespace SectionCheck {
+public class Settings {
+ public int SchemaVersion = 1;
+ public double VolumeToleranceMm3 = 0.01, ContactToleranceMm = 0.01, ConnectionZoneLengthMm = 2;
+ public string[] SectionParameters = new[]{"ADSK_Номер секции","Номер секции","Секция"};
+ public string[] RequiredGroups = new[]{Groups.Water,Groups.Sewer,Groups.Trays,Groups.Ducts,Groups.Heating};
+ public string CheckPhaseName=null;
+ public List<ScopeOverride> Scopes = new List<ScopeOverride>();
+ public List<Exclusion> Exclusions = new List<Exclusion>();
+ public string FireCollarNamePattern = @"противопож.*муфт|муфт.*противопож|fire[ -]?(stop|collar)";
+ public string[] HostPipeParameters = new[]{"SectionCheck_HostPipe","UniqueId трубы","ID трубы"};
+ public double MountingAxisToleranceMm=0.5;
+ public List<MountingOverride> StandardMountings=new List<MountingOverride>();
+ public string BasementPlanPattern=@"подвал|basement";
+ public string BasementSummaryPlanPattern=@"сводн|общий|общего|summary|overall|coordination";
+ public string BasementSummaryPlanName=null;
+ public double VisualizationZoomHalfSizeMm=1000;
+ public bool IncludeNestedOverlayModels=false;
+ public List<string> SelectedLevelKeys=new List<string>();
+ public bool CheckAllFloors=false;
+ public bool UseGridSectionBounds=true;
+ public string SectionGridNamePattern=@"^[СC]{section}/[^/]+$";
+ public double GridAgreementToleranceMm=1;
+ public List<GridBoundaryRule> GridBoundaryRules=new List<GridBoundaryRule>();
+ public static Settings Load(string path) {
+  if(!File.Exists(path)) throw new FileNotFoundException("Не найден конфигурационный файл",path);
+  var s=Json.Read<Settings>(File.ReadAllText(path));
+  s.RequiredGroups=s.RequiredGroups.Select(Groups.Normalize).Concat(new[]{Groups.Heating}).Distinct().ToArray();
+  if(s.GridAgreementToleranceMm<=0||String.IsNullOrWhiteSpace(s.SectionGridNamePattern))throw new InvalidDataException("Некорректные настройки секционных осей.");
+  if(s.SchemaVersion!=1 || s.VolumeToleranceMm3<=0 || s.ContactToleranceMm<0 || s.ConnectionZoneLengthMm<0 || s.MountingAxisToleranceMm<0 || s.VisualizationZoomHalfSizeMm<=0) throw new InvalidDataException("Недопустимые численные настройки проверки.");
+  return s;
+ }
+}
+public class ScopeOverride { public string Model, Section, LevelKey; public double[][] PolygonMm; public double MinZMm, MaxZMm; }
+public class Exclusion { public string Model, Section, A, B, Reason; }
+public class MountingOverride { public string Model, Accessory, Pipe, Evidence; }
+public static class Json {
+ public static string Write(object value) { return new JavaScriptSerializer{MaxJsonLength=int.MaxValue,RecursionLimit=300}.Serialize(value); }
+ public static T Read<T>(string text) { return new JavaScriptSerializer{MaxJsonLength=int.MaxValue,RecursionLimit=300}.Deserialize<T>(text); }
+}
+public class Issue { public string Group, Kind, Reason, TechnicalReason, Key, LevelKey; public string[] Floors;public ElementInfo A,B; public double[] PointMm; public double? DepthMm; public string Responsible; }
+public class ElementInfo {
+ public string Key, UniqueId, Model, File, InstancePath, Name, System, Group, GeometrySource;
+ public int Id; public bool HasBody;
+ public double[] MinMm,MaxMm;
+}
+public class LinkInfo { public string Model,Path,Name,Status,ReferenceType,FilePath; public bool RequiredForHost;public double[] Transform; }
+public class Summary { public string Group; public int Found,Fixed,Remaining,Unverified,Excluded; }
+public class CheckReport {
+ public string EngineVersion="0.1.6", RunId=Guid.NewGuid().ToString("N"), Section, Model, StartedUtc, FinishedUtc, Status;
+ public List<FloorChoice> SelectedFloors=new List<FloorChoice>();public List<FloorResult> FloorResults=new List<FloorResult>();
+ public string CheckMode;
+ public string ScopeSource; public double[] ScopeMinMm,ScopeMaxMm;public double[][] ScopePolygonMm;
+ public bool ScopeConfirmed, Cancelled;
+ public List<string> Limitations=new List<string>();
+ public List<CoverageIssue> CoverageIssues=new List<CoverageIssue>();
+ public List<LinkInfo> Links=new List<LinkInfo>();
+ public List<ElementInfo> Inventory=new List<ElementInfo>();
+ public List<Issue> Remaining=new List<Issue>(), Unverified=new List<Issue>(), Touches=new List<Issue>();
+ public List<Summary> Summary=new List<Summary>();
+ public List<string> ResolvedKeys=new List<string>();
+ public List<Issue> Resolved=new List<Issue>();
+ public List<string> StandardPairs=new List<string>();
+ public List<string> NativeClearedPairs=new List<string>();
+ public List<string> CollectionNotes=new List<string>();
+ public int CandidatePairs, TestedPairs, ConnectionZones, Excluded;
+ public string CoordinateSystem="Внутренние координаты основной модели; мм";
+}
+internal class Context { public Document Doc; public Transform Transform; public string Path; public List<Document> Ancestors; }
+internal class Scope { public Solid Solid; public XYZ Min,Max;public List<XYZ> Polygon; public bool Confirmed; public string Source; }
+internal class Part { public Solid Solid; public string Kind; public XYZ Min,Max; }
+internal class Node {
+ public Element Element; public Context Context; public ElementInfo Info; public XYZ Min,Max;
+ public List<Part> Parts=new List<Part>(); public List<string> Errors=new List<string>();
+ public HashSet<string> MountedOn=new HashSet<string>();
+}
+public static class Identity {
+ public static string Model(Document d) { return d.ProjectInformation.UniqueId; }
+ public static string Key(Document d,string path,Element e) { return Model(d)+"|"+path+"|"+e.UniqueId; }
+ public static string Pair(string a,string b) { return String.CompareOrdinal(a,b)<0?a+" <> "+b:b+" <> "+a; }
+}
+}

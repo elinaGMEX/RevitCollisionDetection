@@ -1,0 +1,5 @@
+Mode: built-in image_gen edit, transparent_background=true.
+Input: original user-provided pipe-collision magnifying-glass icon (icon-original.png).
+
+Final prompt:
+Use case: precise-object-edit. Edit target: the provided existing pipe-collision magnifying-glass icon. Produce ONE square transparent-background toolbar icon optimized for a Revit ribbon at 32×32 and 16×16 pixels. Preserve its recognizable identity: dark navy magnifying glass, bold blue bent pipe crossing a bold red diagonal pipe, central yellow warning triangle with black exclamation mark. Make the whole symbol much larger within the canvas: occupy 94–96% of the square with only a tiny transparent safety margin. Simplify aggressively for small-size legibility: thick clean flat silhouettes, strong navy outlines, high contrast saturated blue/red/yellow, large warning triangle; remove glow, small collar rings, little rays, fine shading, white background, tiny details. Short sturdy magnifier handle. No words, no letters, no captions, no extra elements, no mockup, no icon sheet. Output a single crisp raster asset on genuine transparency.

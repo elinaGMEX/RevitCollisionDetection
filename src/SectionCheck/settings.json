@@ -1,0 +1,40 @@
+{
+  "SchemaVersion": 1,
+  "VolumeToleranceMm3": 0.01,
+  "ContactToleranceMm": 0.01,
+  "ConnectionZoneLengthMm": 2,
+  "SectionParameters": [
+    "ADSK_Номер секции",
+    "Номер секции",
+    "Секция"
+  ],
+  "RequiredGroups": [
+    "Водопровод",
+    "Канализация",
+    "Кабельные лотки",
+    "Воздуховоды",
+    "Отопление"
+  ],
+  "Scopes": [],
+  "Exclusions": [],
+  "FireCollarNamePattern": "противопож.*муфт|муфт.*противопож|fire[ -]?(stop|collar)",
+  "HostPipeParameters": [
+    "SectionCheck_HostPipe",
+    "UniqueId трубы",
+    "ID трубы"
+  ],
+  "MountingAxisToleranceMm": 0.5,
+  "StandardMountings": [],
+  "BasementPlanPattern": "подвал|basement",
+  "BasementSummaryPlanPattern": "сводн|общий|общего|summary|overall|coordination",
+  "VisualizationZoomHalfSizeMm": 1000,
+  "BasementSummaryPlanName": null,
+  "CheckPhaseName": null,
+  "IncludeNestedOverlayModels": false,
+  "SelectedLevelKeys": [],
+  "CheckAllFloors": false,
+  "UseGridSectionBounds": true,
+  "SectionGridNamePattern": "^[СC]{section}/[^/]+$",
+  "GridAgreementToleranceMm": 1,
+  "GridBoundaryRules": []
+}

@@ -1,0 +1,39 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows.Forms;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+namespace SectionCheck {
+internal sealed class CheckController : IExternalEventHandler,IDisposable {
+ static readonly Dictionary<Document,CheckController> sessions=new Dictionary<Document,CheckController>();
+ readonly Document document;ExternalEvent externalEvent;Action<UIApplication> pending;bool disposed;
+ public CheckForm Form {get;private set;}public bool IsBusy {get{return pending!=null||executing;}}bool executing;
+ CheckController(Document doc){document=doc;}
+ public static CheckController Open(UIApplication app,string configPath) {
+  EscapeReset.Start();
+  var doc=app.ActiveUIDocument.Document;CheckController existing;
+  if(sessions.TryGetValue(doc,out existing)&&!existing.Form.IsDisposed){if(existing.Form.WindowState==FormWindowState.Minimized)existing.Form.WindowState=FormWindowState.Normal;existing.Form.Show();existing.Form.Activate();return existing;}
+  Visualization.Clear(doc);
+  var controller=new CheckController(doc);controller.externalEvent=ExternalEvent.Create(controller);
+  controller.Form=new CheckForm(app,controller,configPath);sessions[doc]=controller;
+  controller.Form.Show(new RevitOwner(app.MainWindowHandle));return controller;
+ }
+ public bool Submit(Action<UIApplication> action) {
+  if(disposed||IsBusy)return false;pending=action;Form.SetBusy(true);
+  try{var result=externalEvent.Raise();if(result==ExternalEventRequest.Accepted||result==ExternalEventRequest.Pending)return true;pending=null;Form.SetBusy(false);Form.SetMessage("Revit пока не принял команду. Повторите после завершения текущего действия.");return false;}
+  catch(Exception ex){pending=null;Form.SetBusy(false);Form.SetMessage(ex.Message);return false;}
+ }
+ public void Execute(UIApplication app) {
+  if(disposed||pending==null)return;var action=pending;pending=null;executing=true;
+  try{if(!document.IsValidObject||app.ActiveUIDocument==null||!app.ActiveUIDocument.Document.Equals(document)){Form.SetMessage("Для этой проверки активируйте исходный проект Revit.");return;}action(app);}
+  catch(Exception ex){Form.SetMessage("Не удалось выполнить команду: "+(ex.InnerException??ex).Message);}
+  finally{executing=false;if(!Form.IsDisposed)Form.SetBusy(false);}
+ }
+ public string GetName(){return "Проверка пересечений в секции";}
+ public void Dispose(){if(disposed)return;disposed=true;pending=null;sessions.Remove(document);if(externalEvent!=null){externalEvent.Dispose();externalEvent=null;}}
+ public static void CloseAll(){foreach(var session in sessions.Values.ToList()){session.Form.AllowClose=true;session.Form.Close();session.Dispose();}sessions.Clear();}
+ public static void DisplayCleared(Document doc){CheckController session;if(sessions.TryGetValue(doc,out session)&&!session.Form.IsDisposed)session.Form.SetMessage("Подсветка сброшена клавишей Escape. Список коллизий сохранён.");}
+ sealed class RevitOwner : IWin32Window {public IntPtr Handle{get;private set;}public RevitOwner(IntPtr handle){Handle=handle;}}
+}
+}

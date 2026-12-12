@@ -1,0 +1,44 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+namespace SectionCheck {
+public static class Reporting {
+ static string E(object v) {return WebUtility.HtmlEncode(v==null?"":Convert.ToString(v));}
+ public static string Save(CheckReport r,string folder) {
+  Directory.CreateDirectory(folder);string name="section-"+Safe(r.Section)+"-"+r.RunId;
+  File.WriteAllText(Path.Combine(folder,name+".json"),Json.Write(r),new UTF8Encoding(false));
+  var s=new StringBuilder("<!doctype html><html lang='ru'><meta charset='utf-8'><title>Проверка секции</title><style>body{font:14px Segoe UI,sans-serif;margin:28px;color:#16212c}table{border-collapse:collapse;width:100%;margin:18px 0}td,th{border:1px solid #bcc7d0;padding:7px;text-align:left;vertical-align:top}th{background:#edf2f6}small{color:#536270}h1{font-size:24px}h2{font-size:19px}pre{white-space:pre-wrap}</style>");
+  s.Append("<h1>Секция №"+E(r.Section)+" — "+E(r.Status)+"</h1><p>Этажи: "+E(r.SelectedFloors.Count>0?String.Join(", ",r.SelectedFloors.Select(f=>f.Name)):"не определены")+".</p><p>Запуск "+E(r.RunId)+"; "+E(r.StartedUtc)+" UTC. "+E(r.CoordinateSystem)+".</p>");
+  foreach(var message in MissingLinks.Messages(r))s.Append("<p style='color:#be0000;font-weight:700'>"+E(message)+"</p>");CategoryTables(s,r);s.Append("<details><summary style='padding:14px;cursor:pointer'>Сводка и полнота проверки</summary>");
+  if(r.FloorResults.Count>0){s.Append("<h2>Этажи проверки</h2><table><tr><th>Этаж</th><th>Область</th><th>Низ / верх, мм</th><th>Статус</th></tr>");foreach(var floor in r.FloorResults)s.Append("<tr><td>"+E(floor.Name)+"</td><td>"+E(floor.ScopeSource)+"</td><td>"+E(floor.MinMm==null?null:floor.MinMm[2].ToString("F2"))+" / "+E(floor.MaxMm==null?null:floor.MaxMm[2].ToString("F2"))+"</td><td>"+E(floor.Status)+"</td></tr>");s.Append("</table>");}
+  s.Append("<p>Контур: "+E(r.ScopeSource)+". Подтверждён: "+r.ScopeConfirmed+". Мин.: "+E(Point(r.ScopeMinMm))+"; макс.: "+E(Point(r.ScopeMaxMm))+".</p>");
+  if(r.CoverageIssues.Count>0){s.Append("<h2>Что мешает полной проверке</h2><table><tr><th>Проблема</th><th>Что сделать</th></tr>");foreach(var item in r.CoverageIssues)s.Append("<tr><td>"+E(item.Description)+"</td><td>"+E(item.Action)+"</td></tr>");s.Append("</table>");}
+  else foreach(var l in r.Limitations)s.Append("<p><strong>Не проверено: </strong>"+E(l)+"</p>");
+  s.Append("<table><tr><th>Группа проверки</th><th>Найдено</th><th>Исправлено</th><th>Осталось</th><th>Не проверено</th></tr>");
+  foreach(var row in r.Summary){
+   s.Append("<tr><td>"+E(row.Group)+"</td><td>"+row.Found+"</td><td>"+row.Fixed+"</td><td>"+row.Remaining+"</td><td>"+row.Unverified+"</td></tr>");}
+  s.Append("</table><p><small>Найдено/осталось: подтверждённые пары смоделированной геометрии. Проверяются только тела элементов. Изоляция не собирается и не рассчитывается. «Не проверено» — диагностические задачи по парам и элементам этой группы. Общие ограничения связей и границ перечислены выше и не прибавляются ко всем строкам. Неопределённые системы показаны отдельно. Исправлено — только ранее подтверждённые пары, для которых новая проверка доказала отсутствие нарушения в том же подтверждённом объёме.</small></p>");
+  s.Append("<p>Отсутствие пересечения дополнительно подтверждено двусторонним геометрическим Solid-фильтром Revit для "+r.NativeClearedPairs.Count+" пар, у которых булева операция не смогла построить общий объём. Bounding Box не используется как доказательство.</p>");
+  s.Append("<h2>Пояснения к сбору элементов</h2><ul>");foreach(var note in r.CollectionNotes)s.Append("<li>"+E(note)+"</li>");s.Append("</ul>");
+  s.Append("<h2>Связанные модели</h2><table><tr><th>Модель</th><th>Тип связи</th><th>Статус</th></tr>");
+  foreach(var l in r.Links)s.Append("<tr><td>"+E(l.Name)+"<details><summary>Путь и технические данные</summary>"+E(l.FilePath)+"<br>"+E(l.Path)+"</details></td><td>"+E(l.ReferenceType)+"</td><td>"+E(l.Status)+"</td></tr>");s.Append("</table>");
+  s.Append("<h2>Полнота сбора</h2><p>Элементов: "+r.Inventory.Count+"; кандидатов пар: "+r.CandidatePairs+"; проверено пар: "+r.TestedPairs+"; зон соединения: "+r.ConnectionZones+"; штатных пар муфта—своя труба: "+r.StandardPairs.Count+"; пользовательских исключений: "+r.Excluded+".</p><table><tr><th>Файл / экземпляр</th><th>Группа</th><th>Количество</th></tr>");
+  foreach(var g in r.Inventory.GroupBy(x=>new{x.File,x.InstancePath,x.Group}))s.Append("<tr><td>"+E(g.Key.File)+" / "+E(g.Key.InstancePath)+"</td><td>"+E(g.Key.Group)+"</td><td>"+g.Count()+"</td></tr>");s.Append("</table><p>Изменений инженерных сетей, отверстий и связанных моделей не выполнялось. Сохранение/синхронизация Revit не выполнялись. Полный реестр элементов и технические данные находятся в JSON рядом с отчётом.</p></html>");
+  s.Replace("</p></html>","</p></details></html>");string path=Path.Combine(folder,name+".html");File.WriteAllText(path,s.ToString(),new UTF8Encoding(false));return path;
+ }
+ static void CategoryTables(StringBuilder s,CheckReport r){for(int index=0;index<IssueCategories.Names.Length;index++){
+  var remaining=r.Remaining.Where(i=>IssueCategories.Index(i)==index).ToList();var unknown=r.Unverified.Where(i=>IssueCategories.Index(i)==index).ToList();var touches=r.Touches.Where(i=>IssueCategories.Index(i)==index).ToList();
+  s.Append("<details><summary style='font-size:18px;font-weight:600;padding:14px;background:#edf2f6;margin:8px 0;cursor:pointer'>"+E(IssueCategories.Names[index])+" — коллизий: "+remaining.Count+"; не проверено: "+unknown.Count+"</summary>");Table(s,"Коллизии",remaining);if(unknown.Count>0)Table(s,"Не удалось проверить",unknown);if(touches.Count>0)Table(s,"Касания",touches);s.Append("</details>");
+ }}
+ static void Table(StringBuilder s,string title,List<Issue> issues) {
+  s.Append("<h2>"+E(title)+" ("+issues.Count+")</h2><table><tr><th>Этажи</th><th>Группа / тип</th><th>Первый элемент</th><th>Второй элемент</th><th>Координаты, мм</th><th>Глубина, мм</th><th>Ответственный / замечание</th></tr>");
+  foreach(var i in issues)s.Append("<tr><td>"+E(String.Join(", ",i.Floors??new string[0]))+"</td><td>"+E(i.Group)+"<br>"+E(i.Kind)+"</td><td>"+Element(i.A)+"</td><td>"+Element(i.B)+"</td><td>"+E(Point(i.PointMm))+"</td><td>"+E(i.DepthMm.HasValue?i.DepthMm.Value.ToString("F3"):"не определена")+"</td><td>"+E(i.Responsible)+"<br>"+E(i.Reason)+"</td></tr>");s.Append("</table>");
+ }
+ static string Element(ElementInfo e) {return e==null?"": "<strong>"+E(e.Group)+" — ID "+E(e.Id)+"</strong><br>"+E(e.Name)+"<br>Система: "+E(e.System)+"<br>Файл: "+E(e.File)+"<br><small>"+E(e.InstancePath)+"</small>";}
+ static string Point(double[] p) {return p==null?"не определены":String.Join("; ",p.Select(x=>x.ToString("F2")));}
+ public static string Safe(string name){foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');return name;}
+}
+}
