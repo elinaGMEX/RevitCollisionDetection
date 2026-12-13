@@ -8,10 +8,10 @@ using System.Windows.Media.Imaging;
 namespace SectionCheck {
 public class App : IExternalApplication {
  public Result OnStartup(UIControlledApplication application) {
-  var panel=application.CreateRibbonPanel("Проверка пересечений в секции");
+  var panel=application.CreateRibbonPanel("Координация инженерных сетей");
   var data=new PushButtonData("SectionCheck","\u200B",Assembly.GetExecutingAssembly().Location,typeof(Command).FullName);
   var button=panel.AddItem(data) as PushButton;
-  button.ToolTip="Проверка пересечений в секции";
+  button.ToolTip="Координация инженерных сетей";
   button.LongDescription="Проверка водопровода, канализации, отопления, кабельных лотков и воздуховодов на выбранном этаже или всех этажах секции. По умолчанию — подвал.";
   button.LargeImage=Icon(56);button.Image=Icon(16);
   RibbonAppearance.Configure();application.Idling+=RibbonAppearance.OnIdle;
@@ -28,7 +28,7 @@ public class App : IExternalApplication {
 [Regeneration(RegenerationOption.Manual)]
 public class Command : IExternalCommand {
  public Result Execute(ExternalCommandData commandData,ref string message,Autodesk.Revit.DB.ElementSet elements) {
-  if(commandData.Application.ActiveUIDocument==null){TaskDialog.Show("Проверка пересечений в секции","Откройте проект Revit.");return Result.Cancelled;}
+  if(commandData.Application.ActiveUIDocument==null){TaskDialog.Show("Координация инженерных сетей","Откройте проект Revit.");return Result.Cancelled;}
   try{
    CheckController.Open(commandData.Application,null);
    return Result.Succeeded;

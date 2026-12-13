@@ -12,7 +12,7 @@ $manifest=@"
 <?xml version="1.0" encoding="utf-8"?>
 <RevitAddIns>
   <AddIn Type="Application">
-    <Name>Проверка пересечений в секции</Name>
+    <Name>Координация инженерных сетей</Name>
     <Assembly>$assembly</Assembly>
     <AddInId>507D20BF-836B-4DA7-BD95-D45149E4A0C2</AddInId>
     <FullClassName>SectionCheck.App</FullClassName>
@@ -24,4 +24,4 @@ $manifest=@"
 [IO.File]::WriteAllText((Join-Path $base 'SectionCheck.addin'),$manifest,[Text.UTF8Encoding]::new($false))
 Get-ChildItem -LiteralPath $target -File | Unblock-File
 Write-Host 'Установлено для текущего пользователя. Перезапустите Revit 2023.'
-Write-Host 'Вкладка Надстройки / Add-Ins → Проверка пересечений в секции.'
+Write-Host 'Вкладка Надстройки / Add-Ins → Координация инженерных сетей.'

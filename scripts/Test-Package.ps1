@@ -18,7 +18,7 @@ try{
  try{$hash=[BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream)).Replace('-','')}finally{$stream.Dispose()}
  if((ReadEntry 'SectionCheck.dll.sha256').Split(' ')[0] -ne $hash){throw 'Packaged DLL checksum does not match.'}
  $settings=ReadEntry 'settings.json' | ConvertFrom-Json
- if($settings.Exclusions.Count -or $settings.Scopes.Count -or $settings.StandardMountings.Count){throw 'Default package must not contain project-specific rules.'}
+ if($settings.Exclusions.Count -or $settings.Scopes.Count -or $settings.StandardMountings.Count -or $settings.ZoneFamilies.Count -or $settings.CollisionNotes.Count){throw 'Default package must not contain project-specific rules.'}
  if($ExpectedCommit){$info=ReadEntry 'build-info.json' | ConvertFrom-Json;if($info.commit -ne $ExpectedCommit){throw 'Package was built from another commit.'}}
  Write-Host ('Package verified: '+$Archive)
 }finally{$zip.Dispose()}

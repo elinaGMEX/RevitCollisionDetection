@@ -15,9 +15,9 @@ internal sealed class CheckController : IExternalEventHandler,IDisposable {
   var doc=app.ActiveUIDocument.Document;CheckController existing;
   if(sessions.TryGetValue(doc,out existing)&&!existing.Form.IsDisposed){if(existing.Form.WindowState==FormWindowState.Minimized)existing.Form.WindowState=FormWindowState.Normal;existing.Form.Show();existing.Form.Activate();return existing;}
   Visualization.Clear(doc);
-  var controller=new CheckController(doc);controller.externalEvent=ExternalEvent.Create(controller);
+  var controller=new CheckController(doc);try{controller.externalEvent=ExternalEvent.Create(controller);
   controller.Form=new CheckForm(app,controller,configPath);sessions[doc]=controller;
-  controller.Form.Show(new RevitOwner(app.MainWindowHandle));return controller;
+  controller.Form.Show(new RevitOwner(app.MainWindowHandle));return controller;}catch{if(controller.Form!=null)controller.Form.Dispose();controller.Dispose();if(sessions.Count==0&&!Visualization.HasDisplay)EscapeReset.Stop();throw;}
  }
  public bool Submit(Action<UIApplication> action) {
   if(disposed||IsBusy)return false;pending=action;Form.SetBusy(true);
@@ -30,7 +30,7 @@ internal sealed class CheckController : IExternalEventHandler,IDisposable {
   catch(Exception ex){Form.SetMessage("Не удалось выполнить команду: "+(ex.InnerException??ex).Message);}
   finally{executing=false;if(!Form.IsDisposed)Form.SetBusy(false);}
  }
- public string GetName(){return "Проверка пересечений в секции";}
+ public string GetName(){return "Координация инженерных сетей";}
  public void Dispose(){if(disposed)return;disposed=true;pending=null;sessions.Remove(document);if(externalEvent!=null){externalEvent.Dispose();externalEvent=null;}}
  public static void CloseAll(){foreach(var session in sessions.Values.ToList()){session.Form.AllowClose=true;session.Form.Close();session.Dispose();}sessions.Clear();}
  public static void DisplayCleared(Document doc){CheckController session;if(sessions.TryGetValue(doc,out session)&&!session.Form.IsDisposed)session.Form.SetMessage("Подсветка сброшена клавишей Escape. Список коллизий сохранён.");}

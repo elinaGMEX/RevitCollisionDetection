@@ -17,7 +17,7 @@ internal static class SectionCatalog {
    foreach(var element in new FilteredElementCollector(doc).WhereElementIsNotElementType().WherePasses(new LogicalOrFilter(filters))){
     foreach(var name in settings.SectionParameters){var p=element.LookupParameter(name);if(p==null)continue;string value=p.StorageType==StorageType.String?p.AsString():p.StorageType==StorageType.Integer?p.AsInteger().ToString():null;Add(values,value);}
     if(element.Category!=null&&element.Category.Id.IntegerValue==(int)BuiltInCategory.OST_VolumeOfInterest)foreach(Match match in NamedSection.Matches(element.Name))Add(values,match.Groups[1].Value);
-    if(element is Grid){var match=Regex.Match(GridBounds.Clean(element.Name),@"^[СC](\d+)/",RegexOptions.IgnoreCase);if(match.Success)Add(values,match.Groups[1].Value);}
+    if(element is Grid){var number=SectionAxisNames.Number(element.Name,settings);if(number!=null)Add(values,number);}
    }
   }
   return Sort(values);

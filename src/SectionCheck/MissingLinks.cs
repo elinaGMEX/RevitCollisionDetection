@@ -12,7 +12,7 @@ internal static class MissingLinks {
  public static string[] Messages(CheckReport report){var loaded=new HashSet<string>(report.Links.Where(l=>l.Model!=null).Select(FileName),StringComparer.OrdinalIgnoreCase);var absent=report.Links.Where(l=>l.Model==null&&!loaded.Contains(FileName(l))).ToList();var needed=absent.Where(l=>l.RequiredForHost).ToList();var fallback=new List<string>();
   var loadedPrefixes=new HashSet<string>(report.Links.Where(l=>l.Model!=null).Select(Prefix),StringComparer.OrdinalIgnoreCase);
   foreach(var group in report.CoverageIssues.Where(i=>i.Code!=null&&i.Code.StartsWith("group_missing_",StringComparison.Ordinal)).Select(i=>i.Code.Substring(14)).Distinct()){var candidates=absent.Where(l=>Matches(group,Prefix(l))&&!loadedPrefixes.Contains(Prefix(l))).ToList();if(candidates.Count>0)needed.AddRange(candidates);else fallback.Add("Не найдена связь раздела «"+group+"» (название файла не определено)");}
-  return needed.GroupBy(FileName,StringComparer.OrdinalIgnoreCase).Select(g=>{var file=FileName(g.First());var meaning=Meaning(Prefix(g.First()));return "Отсутствует связь "+file+(meaning==null?"":" ("+meaning+")");}).Concat(fallback).Distinct().ToArray();
+  return needed.GroupBy(FileName,StringComparer.OrdinalIgnoreCase).Select(g=>{var file=FileName(g.First());var meaning=Meaning(Prefix(g.First()));return "Отсутствует связь "+file+(meaning==null?"":" ("+meaning+")");}).Concat(fallback).Concat(report.CoverageIssues.Where(i=>i.Code!=null&&i.Code.StartsWith("zone_",StringComparison.Ordinal)).Select(i=>i.Description)).Distinct().ToArray();
  }
 }
 }

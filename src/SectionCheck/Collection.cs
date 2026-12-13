@@ -5,21 +5,23 @@ using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Plumbing;
 namespace SectionCheck {
 internal static class Collection {
- static BuiltInCategory[] categories={BuiltInCategory.OST_PipeCurves,BuiltInCategory.OST_FlexPipeCurves,BuiltInCategory.OST_PipeFitting,BuiltInCategory.OST_PipeAccessory,BuiltInCategory.OST_CableTray,BuiltInCategory.OST_CableTrayFitting,BuiltInCategory.OST_DuctCurves,BuiltInCategory.OST_FlexDuctCurves,BuiltInCategory.OST_DuctFitting,BuiltInCategory.OST_DuctAccessory};
+ static BuiltInCategory[] categories={BuiltInCategory.OST_PipeCurves,BuiltInCategory.OST_FlexPipeCurves,BuiltInCategory.OST_PipeFitting,BuiltInCategory.OST_PipeAccessory,BuiltInCategory.OST_CableTray,BuiltInCategory.OST_CableTrayFitting,BuiltInCategory.OST_DuctCurves,BuiltInCategory.OST_FlexDuctCurves,BuiltInCategory.OST_DuctFitting,BuiltInCategory.OST_DuctAccessory,BuiltInCategory.OST_PipeInsulations,BuiltInCategory.OST_DuctInsulations};
  public static List<Node> Collect(List<Context> contexts,Scope scope,Settings settings,CheckReport report) {
   var nodes=new List<Node>();var unlocated=new List<Node>();var nonVolume=new HashSet<string>();
   double pad=settings.ContactToleranceMm/304.8;
   foreach(var c in contexts) {
    var phases=c.Doc.Phases.Cast<Phase>().ToList();var phase=String.IsNullOrWhiteSpace(settings.CheckPhaseName)?phases.LastOrDefault():phases.FirstOrDefault(p=>p.Name==settings.CheckPhaseName);
    if(phase==null&&!String.IsNullOrWhiteSpace(settings.CheckPhaseName))throw new InvalidOperationException("Не найдена стадия проверки в "+c.Doc.Title+": "+settings.CheckPhaseName);
-   foreach(var e in new FilteredElementCollector(c.Doc).WherePasses(new ElementMulticategoryFilter(categories.ToList())).WhereElementIsNotElementType()) {
+   foreach(var e in new FilteredElementCollector(c.Doc).WherePasses(new LogicalOrFilter(new ElementMulticategoryFilter(categories.ToList()),new ElementClassFilter(typeof(FamilyInstance)))).WhereElementIsNotElementType()) {
+    if(e is InsulationLiningBase&&!settings.CheckInsulation)continue;
     if(e.ViewSpecific){report.CollectionNotes.Add("Аннотация вида не является объёмным элементом: "+Identity.Key(c.Doc,c.Path,e));continue;}
     if(phase!=null)try{string state=e.GetPhaseStatus(phase.Id).ToString();if(state=="Past"||state=="Demolished"||state=="Future"){report.CollectionNotes.Add("Элемент вне стадии "+phase.Name+": "+Identity.Key(c.Doc,c.Path,e));continue;}}catch{}
     var box=e.get_BoundingBox(null);XYZ min=null,max=null;
     if(box!=null){Bounds(Geometry.Corners(box).Select(c.Transform.OfPoint),out min,out max);if(!Geometry.Overlap(min,max,scope.Min,scope.Max,pad))continue;}
-    string system;string group=Group(e,out system);var n=new Node{Element=e,Context=c,Info=Info(e,c,group,system)};
+    var zoneGroup=ZoneVolumes.Group(e,settings,report.Model,contexts[0].Doc.Title);if(zoneGroup==null&&e.Category!=null&&!categories.Contains((BuiltInCategory)e.Category.Id.IntegerValue))continue;
+    string system="";string group=zoneGroup??Group(e,out system);if(group!=Groups.Unknown&&!SystemPairs.GroupsIn(settings).Contains(group))continue;var n=new Node{Element=e,Context=c,Info=Info(e,c,group,system)};
     string source,problem;bool onlyNonVolume;
-    try{foreach(var solid in Geometry.ExtractDetailed(e,c.Transform,out source,out problem,out onlyNonVolume))n.Parts.Add(new Part{Solid=solid,Kind="Тело"});n.Info.GeometrySource=source;if(!String.IsNullOrWhiteSpace(problem))n.Errors.Add("Ошибка части геометрии: "+problem);if(onlyNonVolume)nonVolume.Add(n.Info.Key);}
+    try{foreach(var solid in Geometry.ExtractDetailed(e,c.Transform,out source,out problem,out onlyNonVolume))n.Parts.Add(new Part{Solid=solid,Kind=e is InsulationLiningBase?"Изоляция":"Тело"});n.Info.GeometrySource=source;if(!String.IsNullOrWhiteSpace(problem))n.Errors.Add("Ошибка части геометрии: "+problem);if(onlyNonVolume)nonVolume.Add(n.Info.Key);}
     catch(Exception ex){n.Errors.Add("Ошибка геометрии: "+ex.Message);}
     n.Info.HasBody=n.Parts.Count>0;
     if(box==null&&n.Info.HasBody){Bounds(n.Parts.SelectMany(p=>Geometry.Corners(p.Solid.GetBoundingBox())),out min,out max);if(!Geometry.Overlap(min,max,scope.Min,scope.Max,pad))continue;}
@@ -51,7 +53,7 @@ internal static class Collection {
  static void Bounds(IEnumerable<XYZ> points,out XYZ min,out XYZ max){var p=points.ToList();min=new XYZ(p.Min(v=>v.X),p.Min(v=>v.Y),p.Min(v=>v.Z));max=new XYZ(p.Max(v=>v.X),p.Max(v=>v.Y),p.Max(v=>v.Z));}
  static ElementInfo Info(Element e,Context c,string group,string system){return new ElementInfo{Key=Identity.Key(c.Doc,c.Path,e),UniqueId=e.UniqueId,Id=e.Id.IntegerValue,Model=Identity.Model(c.Doc),File=String.IsNullOrEmpty(c.Doc.PathName)?c.Doc.Title:c.Doc.PathName,InstancePath=c.Path,Name=e.Name,Group=group,System=system};}
  static string Group(Element e,out string system) {
-  int cat=e.Category.Id.IntegerValue;system="";
+  int cat=e.Category.Id.IntegerValue;system="";var insulation=e as InsulationLiningBase;if(insulation!=null){var host=e.Document.GetElement(insulation.HostElementId);return host==null?Groups.Unknown:Group(host,out system);}
   if(cat==(int)BuiltInCategory.OST_CableTray||cat==(int)BuiltInCategory.OST_CableTrayFitting){system=Groups.Trays;return Groups.Trays;}
   if(cat==(int)BuiltInCategory.OST_DuctCurves||cat==(int)BuiltInCategory.OST_FlexDuctCurves||cat==(int)BuiltInCategory.OST_DuctFitting||cat==(int)BuiltInCategory.OST_DuctAccessory){system=Groups.Ducts;return Groups.Ducts;}
   var names=new HashSet<string>();var direct=DirectGroups(e,names);

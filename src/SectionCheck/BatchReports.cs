@@ -8,7 +8,7 @@ public static class BatchReports {
   if(runs.Any(r=>r.Model!=runs[0].Model))throw new ArgumentException("Секции относятся к разным моделям.");
   foreach(var run in runs){run.SelectedSections=new List<string>{run.Section};foreach(var issue in run.Remaining.Concat(run.Unverified).Concat(run.Touches).Concat(run.Resolved))issue.Sections=new[]{run.Section};}
   if(runs.Count==1&&requested.Count==1)return runs[0];
-  var result=new CheckReport{Section=String.Join(", ",requested),SelectedSections=requested.ToList(),SectionReports=runs,Model=runs[0].Model,CheckMode=runs[0].CheckMode,StartedUtc=runs[0].StartedUtc,ScopeSource="Отдельные объёмы выбранных секций и этажей",ScopeConfirmed=runs.Count==requested.Count&&runs.All(r=>r.ScopeConfirmed),Cancelled=runs.Count<requested.Count||runs.Any(r=>r.Cancelled)};
+  var result=new CheckReport{Section=String.Join(", ",requested),SelectedSections=requested.ToList(),SectionReports=runs,Model=runs[0].Model,InsulationChecked=runs[0].InsulationChecked,MinimumClearanceMm=runs[0].MinimumClearanceMm,CheckedPairs=runs[0].CheckedPairs,CheckMode=runs[0].CheckMode,StartedUtc=runs[0].StartedUtc,ScopeSource="Отдельные объёмы выбранных секций и этажей",ScopeConfirmed=runs.Count==requested.Count&&runs.All(r=>r.ScopeConfirmed),Cancelled=runs.Count<requested.Count||runs.Any(r=>r.Cancelled)};
   result.SelectedFloors=runs.SelectMany(r=>r.SelectedFloors).GroupBy(f=>f.Key).Select(g=>g.First()).ToList();
   result.Inventory=runs.SelectMany(r=>r.Inventory).GroupBy(i=>i.Key).Select(g=>g.First()).ToList();
   result.Links=runs.SelectMany(r=>r.Links).GroupBy(i=>i.Path).Select(g=>g.First()).ToList();

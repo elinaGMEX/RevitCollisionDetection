@@ -26,7 +26,7 @@ try{
  $manifest=Join-Path $addins 'SectionCheck.addin'
  if(!(Test-Path -LiteralPath $dll) -or !(Test-Path -LiteralPath $settings)){throw 'Fresh install did not create the expected files.'}
  $xml=[xml][IO.File]::ReadAllText($manifest)
- if($xml.RevitAddIns.AddIn.FullClassName -ne 'SectionCheck.App' -or $xml.RevitAddIns.AddIn.Name -ne 'Проверка пересечений в секции'){throw 'Manifest class or Russian title is invalid.'}
+ if($xml.RevitAddIns.AddIn.FullClassName -ne 'SectionCheck.App' -or $xml.RevitAddIns.AddIn.Name -ne 'Координация инженерных сетей'){throw 'Manifest class or Russian title is invalid.'}
  if($xml.RevitAddIns.AddIn.Assembly -ne $dll){throw 'Manifest points at a different DLL.'}
  $expectedHash=(Get-FileHash -LiteralPath (Join-Path $installers[0].DirectoryName 'SectionCheck.dll')).Hash
  if((Get-FileHash -LiteralPath $dll).Hash -ne $expectedHash){throw 'Installed DLL differs from the packaged one.'}

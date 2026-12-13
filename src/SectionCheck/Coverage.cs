@@ -10,14 +10,17 @@ internal static class Coverage {
   report.CoverageIssues.Add(new CoverageIssue{Code=code,Description=description,Action=action,Details=details});report.Limitations.Add(description);
  }
  public static void CheckGroups(List<Context> contexts,List<Node> scoped,Settings settings,CheckReport report) {
-  foreach(string group in settings.RequiredGroups) {
-   if(scoped.Any(n=>n.Info.HasBody&&n.Info.Group==group)||ExistsInSources(contexts,group))continue;
+  foreach(string group in settings.RequiredGroups.Concat(ZoneVolumes.Names).Distinct().Where(SystemPairs.GroupsIn(settings).Contains)) {
+   if(ZoneVolumes.IsZone(group)&&!settings.ZoneFamilies.Any(r=>r.Group==group&&(String.IsNullOrEmpty(r.HostModel)||r.HostModel==report.Model)&&(String.IsNullOrEmpty(r.HostFile)||r.HostFile==contexts[0].Doc.Title))){Add(report,"zone_not_configured_"+group,"Не выбраны семейства объёмов: «"+group+"».","Нажмите «Свободные зоны» и назначьте семейства реальных проверочных объёмов.","Проверка этого свободного габарита не выполнена.");continue;}
+   if(scoped.Any(n=>n.Info.HasBody&&n.Info.Group==group)||ExistsInSources(contexts,group,settings,report.Model,contexts[0].Doc.Title))continue;
+   if(ZoneVolumes.IsZone(group)){Add(report,"zone_missing_"+group,"Не найдены экземпляры выбранных свободных зон: «"+group+"».","Проверьте выбранные типы семейств и загрузку связанных моделей.","Проверка этих зон не выполнена.");continue;}
    string action=group==Groups.Heating?"Подключите или загрузите модель отопления, которая должна входить в проверку.":"Проверьте состав и загрузку исходных моделей этого раздела.";
    Add(report,"group_missing_"+group,"В доступных источниках нет данных раздела «"+group+"».",action,"Во всём доступном наборе моделей не найдены реальные элементы этой группы; отсутствие элементов только в выбранной секции само по себе не считается ошибкой.");
   }
  }
- static bool ExistsInSources(List<Context> contexts,string group) {
+ static bool ExistsInSources(List<Context> contexts,string group,Settings settings,string hostModel,string hostFile) {
   foreach(var c in contexts) {
+   if(ZoneVolumes.IsZone(group)&&new FilteredElementCollector(c.Doc).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>().Any(e=>ZoneVolumes.Group(e,settings,hostModel,hostFile)==group))return true;
    if(group==Groups.Trays&&new FilteredElementCollector(c.Doc).OfCategory(BuiltInCategory.OST_CableTray).WhereElementIsNotElementType().Any())return true;
    if(group==Groups.Ducts&&new FilteredElementCollector(c.Doc).OfCategory(BuiltInCategory.OST_DuctCurves).WhereElementIsNotElementType().Any())return true;
    if(group!=Groups.Water&&group!=Groups.Sewer&&group!=Groups.Heating)continue;

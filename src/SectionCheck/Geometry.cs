@@ -66,8 +66,10 @@ internal static class Geometry {
  public static List<Connector> Connectors(Element e) {
   var curve=e as MEPCurve;var f=e as FamilyInstance;
   ConnectorManager m=curve!=null?curve.ConnectorManager:f!=null&&f.MEPModel!=null?f.MEPModel.ConnectorManager:null;
-  return m==null?new List<Connector>():m.Connectors.Cast<Connector>().Where(c=>c.ConnectorType!=ConnectorType.Logical).ToList();
+  return m==null?new List<Connector>():m.Connectors.Cast<Connector>().Where(Physical).ToList();
  }
+ public static bool Physical(Connector c){return c.ConnectorType!=ConnectorType.Logical&&c.ConnectorType!=ConnectorType.Reference;}
+ public static double PortRadius(Connector c){double radius=c.Shape==ConnectorProfileType.Round?c.Radius:Math.Sqrt(c.Width*c.Width+c.Height*c.Height)/2;var pipe=c.Owner as Autodesk.Revit.DB.Plumbing.Pipe;if(pipe!=null){var outer=pipe.get_Parameter(BuiltInParameter.RBS_PIPE_OUTER_DIAMETER);if(outer!=null)radius=Math.Max(radius,outer.AsDouble()/2);}return radius;}
  public static List<Solid> JointZones(Node a,Node b,Settings settings) {
   var zones=new List<Solid>();if(a.Context.Path!=b.Context.Path||!a.Context.Doc.Equals(b.Context.Doc))return zones;
   foreach(var c in Connectors(a.Element)) {
@@ -106,7 +108,7 @@ internal static class Geometry {
     foreach(var port in new[]{c,peer})if(port.Owner is FamilyInstance)foreach(var other in Connectors(port.Owner)) {
      if(other.Id==port.Id||other.ConnectorType==ConnectorType.Logical)continue;
      if(port.CoordinateSystem.BasisZ.DotProduct(other.CoordinateSystem.BasisZ)>-0.999)continue;
-     var inward=port.CoordinateSystem.BasisZ.Normalize();double separation=(port.Origin-other.Origin).DotProduct(inward);if(separation<=pad)continue;
+     var inward=port.CoordinateSystem.BasisZ.Normalize();double separation=(port.Origin-other.Origin).DotProduct(inward);if(separation<=Math.Max(pad,depth))continue;
      var normal=a.Context.Transform.OfVector(inward).Normalize();
      zone=BooleanOperationsUtils.CutWithHalfSpace(zone,Plane.CreateByNormalAndOrigin(normal,a.Context.Transform.OfPoint(other.Origin)));
     }

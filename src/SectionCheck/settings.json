@@ -36,5 +36,13 @@
   "UseGridSectionBounds": true,
   "SectionGridNamePattern": "^[СC]{section}/[^/]+$",
   "GridAgreementToleranceMm": 1,
-  "GridBoundaryRules": []
+  "GridBoundaryRules": [],
+  "EnabledPairs": null,
+  "ZoneFamilies": [],
+  "CollisionNotes": [],
+  "CheckInsulation": false,
+  "MinimumClearanceMm": 0,
+  "LocalJointMaxHops": 6,
+  "LocalJointMaxDiameters": 2,
+  "SectionNumberAfterSlash": true
 }

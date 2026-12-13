@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 namespace SectionCheck {
 internal static class Groups {
- public const string Water="Водопровод",Sewer="Канализация",Ducts="Воздуховоды",Trays="Кабельные лотки",Heating="Отопление",Unknown="Не определено";
+ public const string Water="Водопровод",Sewer="Канализация",Ducts="Воздуховоды",Trays="Кабельные лотки",Heating="Отопление",Evacuation="Пути эвакуации",DoorZone="Зоны открывания дверей",ServiceZone="Зоны обслуживания",Unknown="Не определено";
  public static string Normalize(string group) {
   switch(group){case "В":return Water;case "К":return Sewer;case "ОВ":return Ducts;case "ЭО":return Trays;case "?":return Unknown;default:return group;}
  }
