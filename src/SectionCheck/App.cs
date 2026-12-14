@@ -11,13 +11,13 @@ public class App : IExternalApplication {
   var panel=application.CreateRibbonPanel("Координация инженерных сетей");
   var data=new PushButtonData("SectionCheck","\u200B",Assembly.GetExecutingAssembly().Location,typeof(Command).FullName);
   var button=panel.AddItem(data) as PushButton;
-  button.ToolTip="Координация инженерных сетей";
+  button.ToolTip="Проверка коллизий — версия "+Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
   button.LongDescription="Проверка водопровода, канализации, отопления, кабельных лотков и воздуховодов на выбранном этаже или всех этажах секции. По умолчанию — подвал.";
-  button.LargeImage=Icon(56);button.Image=Icon(16);
+  button.LargeImage=Icon(RibbonAppearance.LargeIconSize*2);button.Image=Icon(16);
   RibbonAppearance.Configure();application.Idling+=RibbonAppearance.OnIdle;
   return Result.Succeeded;
  }
- public Result OnShutdown(UIControlledApplication application){application.Idling-=RibbonAppearance.OnIdle;EscapeReset.Stop();CheckController.CloseAll();return Result.Succeeded;}
+ public Result OnShutdown(UIControlledApplication application){application.Idling-=RibbonAppearance.OnIdle;EscapeReset.Stop();CheckController.CloseAll();Visualization.ClearAll();return Result.Succeeded;}
  static ImageSource Icon(int size) {
   using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("SectionCheck.ButtonIcon.png")){
    var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.DecodePixelWidth=size;image.StreamSource=stream;image.EndInit();image.Freeze();return image;

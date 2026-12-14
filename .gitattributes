@@ -6,3 +6,5 @@
 *.json text eol=lf
 *.yml text eol=lf
 *.png binary
+# Keep the prompt asset byte-identical in source fingerprints and Git exports.
+src/SectionCheck/assets/icon-prompt.txt text eol=lf

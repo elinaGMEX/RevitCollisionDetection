@@ -1,0 +1,39 @@
+name: Build versioned updater
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [DEV, RELEASE]
+        default: DEV
+        description: Delivery channel
+      native_acceptance_file:
+        type: string
+        required: false
+        description: Path to committed native acceptance result for RELEASE
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Restore Revit 2023 references
+        shell: pwsh
+        run: ./scripts/Restore-RevitApi.ps1
+      - name: Build selected channel
+        shell: pwsh
+        env:
+          DELIVERY_MODE: ${{ inputs.mode }}
+          NATIVE_PROOF: ${{ inputs.native_acceptance_file }}
+        run: |
+          ./scripts/Build-Delivery.ps1 -Mode $env:DELIVERY_MODE -NativeAcceptanceFile $env:NATIVE_PROOF -RevitPath (Join-Path $PWD '.build/revit2023')
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Revit2023-versioned-updater-${{ inputs.mode }}
+          path: dist/updates
+          if-no-files-found: error
+          retention-days: 90

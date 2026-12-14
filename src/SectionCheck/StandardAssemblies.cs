@@ -51,7 +51,7 @@ internal static class StandardAssemblies {
     var hosts=candidates.Where(p=>collar.MountedOn.Contains(p.Info.Key)).ToList();
     if(hosts.All(p=>p.Info.Group==hosts[0].Info.Group)&&hosts[0].Info.Group!=Groups.Unknown) {
      collar.Info.Group=hosts[0].Info.Group;collar.Info.System=String.Join("; ",hosts.Select(p=>p.Info.System).Distinct());
-     collar.Errors.RemoveAll(s=>s.StartsWith("Не определена принадлежность трубопровода"));
+     collar.Errors.RemoveAll(s=>s.StartsWith("Не определена система:"));
     }
    }
   }

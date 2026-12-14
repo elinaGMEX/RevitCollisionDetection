@@ -10,6 +10,7 @@ internal static class Clearance {
  // A witness is two points on real, trimmed element surfaces, so it proves a violation.
  // Failure to find a witness is never used to prove that an uncertain clearance passes.
  public static Issue Check(Node a,Node b,Scope scope,Settings settings,LocalConnections connections,out bool verified){verified=true;double required=settings.MinimumClearanceMm/304.8,tolerance=settings.VolumeToleranceMm3/Math.Pow(304.8,3);if(required<=0||ZoneVolumes.IsZone(a.Info.Group)||ZoneVolumes.IsZone(b.Info.Group))return null;
+  if(connections.HasPhysicalPath(a,b)){verified=false;return null;}
   bool uncertain=false;double nearest=Double.PositiveInfinity;XYZ location=null;
   foreach(var pa in a.Parts)foreach(var pb in b.Parts){var first=Geometry.Intersect(pa.Solid,scope.Solid);var second=Geometry.Intersect(pb.Solid,scope.Solid);if(first.Volume<=tolerance||second.Volume<=tolerance)continue;var outsideA=connections.Outside(a,b,first,tolerance);var outsideB=connections.Outside(a,b,second,tolerance);bool near=false;
    foreach(var sa in outsideA)foreach(var sb in outsideB){var ba=Bounds(sa);var bb=Bounds(sb);if(BoxDistance(ba.Item1,ba.Item2,bb.Item1,bb.Item2)<required)near=true;}if(!near)continue;uncertain=true;

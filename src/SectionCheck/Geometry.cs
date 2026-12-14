@@ -25,7 +25,7 @@ internal static class Geometry {
     var mesh=o as Mesh;if(mesh!=null&&mesh.NumTriangles>0){anyMesh=true;failures.Add("Часть геометрии задана Mesh вместо Solid");}
     var inst=o as GeometryInstance;if(inst==null)continue;
     int count=result.Count;string symbolFailure=null;
-    try{walk(inst.GetSymbolGeometry(),t.Multiply(inst.Transform));}catch(Exception ex){symbolFailure=ex.Message;}
+    try{walk(inst.GetSymbolGeometry(),t.Multiply(inst.Transform));}catch(Exception ex){symbolFailure=ex.Message;failures.Add("Неполная геометрия символа: "+ex.Message);}
     if(result.Count==count)try{walk(inst.GetInstanceGeometry(),t);}catch(Exception ex){failures.Add("Экземпляр геометрии: "+(symbolFailure??ex.Message));}
    }};
    try{walk(e.get_Geometry(new Options{DetailLevel=detail,IncludeNonVisibleObjects=true,ComputeReferences=false}),transform);}catch(Exception ex){failures.Add(ex.Message);}
@@ -34,7 +34,7 @@ internal static class Geometry {
    if(result.Count>0&&failures.Count==0)break;
   }
   source=best.Count>0?bestSource:"Нет Solid; объекты: "+(kinds.Count>0?String.Join(", ",kinds):"геометрия отсутствует");
-  problem=String.Join("; ",(best.Count>0?bestFailures:allFailures).Distinct());
+  problem=String.Join("; ",allFailures.Distinct());
   nonVolume=best.Count==0&&!anyMesh&&allFailures.Count==0;
   return best;
  }
@@ -46,14 +46,7 @@ internal static class Geometry {
  }
  public static Solid Intersect(Solid a,Solid b) {try{return BooleanOperationsUtils.ExecuteBooleanOperation(a,b,BooleanOperationsType.Intersect);}catch{return BooleanOperationsUtils.ExecuteBooleanOperation(b,a,BooleanOperationsType.Intersect);}}
  public static Solid Difference(Solid a,Solid b) {return BooleanOperationsUtils.ExecuteBooleanOperation(a,b,BooleanOperationsType.Difference);}
- public static bool NativeConfirmsNoIntersection(Node a,Solid sa,Node b,Solid sb) {
-  if(!a.Info.HasBody||!b.Info.HasBody)return false;
-  try{
-   var inB=SolidUtils.CreateTransformed(sa,b.Context.Transform.Inverse);var inA=SolidUtils.CreateTransformed(sb,a.Context.Transform.Inverse);
-   using(var first=new ElementIntersectsSolidFilter(inB))using(var second=new ElementIntersectsSolidFilter(inA))
-    return !first.PassesFilter(b.Context.Doc,b.Element.Id)&&!second.PassesFilter(a.Context.Doc,a.Element.Id);
-  }catch{return false;}
- }
+ public static bool NativeConfirmsNoIntersection(Node a,Solid sa,Node b,Solid sb){return false;}
  public static Solid IntersectOutsideJoints(Solid a,Solid b,List<Solid> zones,double tolerance,bool preferA) {
   Exception failure;
   try{var s=Intersect(a,b);foreach(var zone in zones){if(s.Volume<=tolerance)break;s=Difference(s,zone);}return s;}catch(Exception ex){failure=ex;}
@@ -116,6 +109,7 @@ internal static class Geometry {
    }
   }return zones;
  }
+ public static XYZ RepresentativePoint(Solid solid){var centroid=solid.ComputeCentroid();if(Collisions.PointIn(solid,centroid))return centroid;foreach(Edge edge in solid.Edges)return edge.AsCurve().Evaluate(.5,true);throw new InvalidOperationException("Нет достоверной точки общего объёма.");}
  public static XYZ Contact(Solid a,Solid b) {
   // Exact API curve/face intersections, not bounding-box contact.
   foreach(Edge edge in a.Edges)foreach(Face face in b.Faces) {

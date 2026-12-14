@@ -7,6 +7,8 @@ using Autodesk.Revit.UI;
 namespace SectionCheck {
 internal sealed class CheckController : IExternalEventHandler,IDisposable {
  static readonly Dictionary<Document,CheckController> sessions=new Dictionary<Document,CheckController>();
+ public static bool AnyBusy{get{return sessions.Values.Any(s=>s.IsBusy);}}
+ public static int SessionCount{get{return sessions.Count;}}
  readonly Document document;ExternalEvent externalEvent;Action<UIApplication> pending;bool disposed;
  public CheckForm Form {get;private set;}public bool IsBusy {get{return pending!=null||executing;}}bool executing;
  CheckController(Document doc){document=doc;}
@@ -30,9 +32,11 @@ internal sealed class CheckController : IExternalEventHandler,IDisposable {
   catch(Exception ex){Form.SetMessage("Не удалось выполнить команду: "+(ex.InnerException??ex).Message);}
   finally{executing=false;if(!Form.IsDisposed)Form.SetBusy(false);}
  }
+ public void RequestClose(){if(disposed)return;if(IsBusy){Form.SetMessage("Дождитесь завершения команды или нажмите «Отменить проверку».");return;}Submit(ui=>{Visualization.Clear(document);Form.AllowClose=true;Form.Close();});}
  public string GetName(){return "Координация инженерных сетей";}
- public void Dispose(){if(disposed)return;disposed=true;pending=null;sessions.Remove(document);if(externalEvent!=null){externalEvent.Dispose();externalEvent=null;}}
+ public void Dispose(){if(disposed)return;disposed=true;pending=null;sessions.Remove(document);Visualization.Clear(document);if(externalEvent!=null){externalEvent.Dispose();externalEvent=null;}}
  public static void CloseAll(){foreach(var session in sessions.Values.ToList()){session.Form.AllowClose=true;session.Form.Close();session.Dispose();}sessions.Clear();}
+ public static void DisplayError(Document doc,string error){CheckController session;if(sessions.TryGetValue(doc,out session)&&!session.Form.IsDisposed)session.Form.SetMessage(error);}
  public static void DisplayCleared(Document doc){CheckController session;if(sessions.TryGetValue(doc,out session)&&!session.Form.IsDisposed)session.Form.SetMessage("Подсветка сброшена клавишей Escape. Список коллизий сохранён.");}
  sealed class RevitOwner : IWin32Window {public IntPtr Handle{get;private set;}public RevitOwner(IntPtr handle){Handle=handle;}}
 }

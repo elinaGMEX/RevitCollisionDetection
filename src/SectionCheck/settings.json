@@ -1,5 +1,8 @@
 {
   "SchemaVersion": 1,
+  "ExclusionReasonsHistory": [],
+  "SummaryPlans": {},
+  "SourceRoleFiles": {},
   "VolumeToleranceMm3": 0.01,
   "ContactToleranceMm": 0.01,
   "ConnectionZoneLengthMm": 2,
@@ -26,7 +29,7 @@
   "MountingAxisToleranceMm": 0.5,
   "StandardMountings": [],
   "BasementPlanPattern": "подвал|basement",
-  "BasementSummaryPlanPattern": "сводн|общий|общего|summary|overall|coordination",
+  "BasementSummaryPlanPattern": "сводн|summary|coordination|координац",
   "VisualizationZoomHalfSizeMm": 1000,
   "BasementSummaryPlanName": null,
   "CheckPhaseName": null,
@@ -36,13 +39,14 @@
   "UseGridSectionBounds": true,
   "SectionGridNamePattern": "^[СC]{section}/[^/]+$",
   "GridAgreementToleranceMm": 1,
-  "GridBoundaryRules": [],
-  "EnabledPairs": null,
-  "ZoneFamilies": [],
+  "GridBoundaryRules": [],  "ZoneFamilies": [],
   "CollisionNotes": [],
   "CheckInsulation": false,
   "MinimumClearanceMm": 0,
   "LocalJointMaxHops": 6,
   "LocalJointMaxDiameters": 2,
-  "SectionNumberAfterSlash": true
+  "SectionNumberAfterSlash": true,
+  "ExpectedLinks": [],
+  "RequireSourceManifest": true,
+  "MaxRunSeconds": 300
 }

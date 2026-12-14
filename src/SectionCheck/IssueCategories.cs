@@ -1,7 +1,7 @@
 using System;
 namespace SectionCheck {
 internal static class IssueCategories {
- public static readonly string[] Names={"Канализация — канализация","Лотки ЭО — канализация","Воздуховоды — канализация","Воздуховоды — лотки ЭО","Водопровод со всеми системами","Отопление со всеми системами","Лотки ЭО — лотки ЭО","Воздуховоды — воздуховоды","Свободный габарит: эвакуация, двери, обслуживание","Прочее"};
+ public static readonly string[] Names={"Канализация — канализация","Лотки ЭО — канализация","Воздуховоды — канализация","Воздуховоды — лотки ЭО","Водопровод со всеми системами","Отопление со всеми системами","Лотки ЭО — лотки ЭО","Воздуховоды — воздуховоды","Пути эвакуации","Прочее"};
  public static int Index(Issue issue){var a=issue.A==null?Groups.Unknown:Groups.Normalize(issue.A.Group);var b=issue.B==null?Groups.Unknown:Groups.Normalize(issue.B.Group);
   if(ZoneVolumes.IsZone(a)||ZoneVolumes.IsZone(b))return 8;
   if(a==Groups.Trays&&b==Groups.Trays)return 6;

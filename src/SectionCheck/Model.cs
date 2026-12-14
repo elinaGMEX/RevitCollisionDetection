@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,7 +7,12 @@ using Autodesk.Revit.DB;
 
 namespace SectionCheck {
 public class Settings {
- public List<CollisionNote> CollisionNotes=new List<CollisionNote>();public List<string> EnabledPairs=null;public List<ZoneFamilyRule> ZoneFamilies=new List<ZoneFamilyRule>();
+ public List<CollisionNote> CollisionNotes=new List<CollisionNote>();[ScriptIgnore]public List<string> EnabledPairs=null;public List<ZoneFamilyRule> ZoneFamilies=new List<ZoneFamilyRule>();
+ public List<string> ExclusionReasonsHistory=new List<string>();
+ public List<string> SelectedSystemComparisons=null;public List<ModelComparisonRule> ModelComparisons=null;
+ [ScriptIgnore]public string LoadedFingerprint;public int MaxRunSeconds=300;public string[] ExpectedLinks=new string[0];public bool RequireSourceManifest=true;
+ public Dictionary<string,string> SourceRoleFiles=new Dictionary<string,string>();
+ public List<TrayJointProfile> TrayJointProfiles=SectionCheck.TrayJointProfiles.Defaults();
  public bool CheckInsulation=false;public double MinimumClearanceMm=0;
  public int LocalJointMaxHops=6;public double LocalJointMaxDiameters=2;
  public int SchemaVersion = 1;
@@ -22,7 +27,8 @@ public class Settings {
  public double MountingAxisToleranceMm=0.5;
  public List<MountingOverride> StandardMountings=new List<MountingOverride>();
  public string BasementPlanPattern=@"подвал|basement";
- public string BasementSummaryPlanPattern=@"сводн|общий|общего|summary|overall|coordination";
+ public string BasementSummaryPlanPattern=PlanSelection.SummaryPattern;
+ public Dictionary<string,string> SummaryPlans=new Dictionary<string,string>();
  public string BasementSummaryPlanName=null;
  public double VisualizationZoomHalfSizeMm=1000;
  public bool IncludeNestedOverlayModels=false;
@@ -34,7 +40,11 @@ public class Settings {
  public List<GridBoundaryRule> GridBoundaryRules=new List<GridBoundaryRule>();
  public static Settings Load(string path) {
   if(!File.Exists(path)) throw new FileNotFoundException("Не найден конфигурационный файл",path);
-  var s=Json.Read<Settings>(File.ReadAllText(path));
+  var bytes=File.ReadAllBytes(path);var s=Json.Read<Settings>(System.Text.Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF'));
+  s.EnabledPairs=null; // 0.1.13: all supported pairs; legacy UI selection is no longer a feature.
+  if(s.BasementSummaryPlanPattern==@"сводн|общий|общего|summary|overall|coordination")s.BasementSummaryPlanPattern=PlanSelection.SummaryPattern;
+  Validation.Settings(s);s.LoadedFingerprint=StateStore.BytesFingerprint(bytes);
+  s.ZoneFamilies.RemoveAll(r=>r.Group==Groups.DoorZone||r.Group==Groups.ServiceZone);if(s.EnabledPairs!=null)s.EnabledPairs.RemoveAll(p=>p.Split(new[]{" — "},StringSplitOptions.None).Any(g=>g==Groups.DoorZone||g==Groups.ServiceZone));
   s.RequiredGroups=s.RequiredGroups.Select(Groups.Normalize).Concat(new[]{Groups.Heating}).Distinct().ToArray();
   if(s.GridAgreementToleranceMm<=0||String.IsNullOrWhiteSpace(s.SectionGridNamePattern))throw new InvalidDataException("Некорректные настройки секционных осей.");
   if(s.SchemaVersion!=1 || s.VolumeToleranceMm3<=0 || s.ContactToleranceMm<0 || s.ConnectionZoneLengthMm<0 || s.MountingAxisToleranceMm<0 || s.VisualizationZoomHalfSizeMm<=0) throw new InvalidDataException("Недопустимые численные настройки проверки.");
@@ -48,13 +58,13 @@ public class Settings {
 }
 public class ZoneFamilyRule {public string HostModel,HostFile,SourceModel,SourceFile,Family,Type,Group;}
 public class ScopeOverride { public string Model, Section, LevelKey; public double[][] PolygonMm; public double MinZMm, MaxZMm; }
-public class Exclusion { public string Model, Section, A, B, Reason; }
+public class Exclusion { public string Model, Section, A, B, Reason,SourceContext,CreatedUtc,Author; }
 public class MountingOverride { public string Model, Accessory, Pipe, Evidence; }
 public static class Json {
  public static string Write(object value) { return new JavaScriptSerializer{MaxJsonLength=int.MaxValue,RecursionLimit=300}.Serialize(value); }
  public static T Read<T>(string text) { return new JavaScriptSerializer{MaxJsonLength=int.MaxValue,RecursionLimit=300}.Deserialize<T>(text); }
 }
-public class Issue { public string Group, Kind, Reason, TechnicalReason, Key, LevelKey; public string WorkflowStatus,Assignee,Comment,NoteUpdatedUtc;public string[] Floors,Sections;public ElementInfo A,B; public double[] PointMm; public double? DepthMm,ClearanceUpperMm,RequiredClearanceMm; public string Responsible; }
+public class Issue { public double[][] IntersectionPointsMm;public string[] IntersectionKinds;public string Group, Kind, Reason, TechnicalReason, Key, LevelKey; public string WorkflowStatus,Assignee,Comment,NoteUpdatedUtc;public string[] Floors,Sections;public ElementInfo A,B; public double[] PointMm; public double? DepthMm,ClearanceUpperMm,RequiredClearanceMm; public string Responsible; }
 public class ElementInfo {
  public string Key, UniqueId, Model, File, InstancePath, Name, System, Group, GeometrySource;
  public int Id; public bool HasBody;
@@ -63,10 +73,12 @@ public class ElementInfo {
 public class LinkInfo { public string Model,Path,Name,Status,ReferenceType,FilePath; public bool RequiredForHost;public double[] Transform; }
 public class Summary { public string Group,Result; public int Found,Fixed,Remaining,Unverified,Excluded; }
 public class CheckReport {
- public string EngineVersion="0.1.9", RunId=Guid.NewGuid().ToString("N"), Section, Model, StartedUtc, FinishedUtc, Status;
+ public string DisplayScope;public string EngineVersion=typeof(Engine).Assembly.GetName().Version.ToString(3), RunId=Guid.NewGuid().ToString("N"), Section, Model, StartedUtc, FinishedUtc, Status;
+ public string EngineBuild=RuntimeEntry.Probe(),EngineModule=typeof(Engine).Assembly.ManifestModule.ModuleVersionId.ToString();public List<ModelComparisonRule> ModelComparisons=new List<ModelComparisonRule>();
  public List<string> SelectedSections=new List<string>();public List<CheckReport> SectionReports=new List<CheckReport>();
  public List<FloorChoice> SelectedFloors=new List<FloorChoice>();public List<FloorResult> FloorResults=new List<FloorResult>();
  public string CheckMode;public string[] CheckedPairs;public bool InsulationChecked;public double MinimumClearanceMm;
+ public string SourceContext;public List<ElementInfo> Unlocated=new List<ElementInfo>();public List<string> Unsupported=new List<string>();public List<string> ConnectionEvidence=new List<string>();
  public string ScopeSource; public double[] ScopeMinMm,ScopeMaxMm;public double[][] ScopePolygonMm;
  public bool ScopeConfirmed, Cancelled;
  public List<string> Limitations=new List<string>();
