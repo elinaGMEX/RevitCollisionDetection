@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 namespace SectionCheck {
 public static class SystemPairs {
+ public static readonly string[] SelectableGroups={Groups.Sewer,Groups.Water,Groups.Trays,Groups.Heating,Groups.Ducts,Groups.Evacuation};
+ public static string[] FromGroups(IEnumerable<string> groups){var selected=new HashSet<string>(groups.Select(Groups.Normalize));return All.Where(p=>p.Split(new[]{" — "},StringSplitOptions.None).All(selected.Contains)).ToArray();}
+ public static string[] ForSelection(IEnumerable<string> groups,bool evacuationAll){var selected=new HashSet<string>(FromGroups(groups));return All.Where(p=>selected.Contains(p)||evacuationAll&&p.Split(new[]{" — "},StringSplitOptions.None).Contains(Groups.Evacuation)).ToArray();}
  static readonly string[][] pairs={new[]{Groups.Sewer,Groups.Sewer},new[]{Groups.Water,Groups.Water},new[]{Groups.Water,Groups.Sewer},new[]{Groups.Sewer,Groups.Trays},new[]{Groups.Sewer,Groups.Ducts},new[]{Groups.Water,Groups.Trays},new[]{Groups.Water,Groups.Ducts},new[]{Groups.Heating,Groups.Heating},new[]{Groups.Water,Groups.Heating},new[]{Groups.Sewer,Groups.Heating},new[]{Groups.Heating,Groups.Trays},new[]{Groups.Heating,Groups.Ducts},new[]{Groups.Ducts,Groups.Trays},new[]{Groups.Trays,Groups.Trays},new[]{Groups.Ducts,Groups.Ducts}};
  public static readonly string[] All=pairs.Concat(new[]{Groups.Water,Groups.Sewer,Groups.Heating,Groups.Ducts,Groups.Trays}.SelectMany(g=>new[]{new[]{g,Groups.Evacuation}})).Select(p=>p[0]+" — "+p[1]).ToArray();
  public static string Group(string a,string b){a=Groups.Normalize(a);b=Groups.Normalize(b);return All.FirstOrDefault(p=>p==a+" — "+b||p==b+" — "+a);}

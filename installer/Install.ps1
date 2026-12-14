@@ -1,4 +1,4 @@
-﻿param([string]$AddinsRoot=(Join-Path $env:APPDATA 'Autodesk\Revit\Addins\2023'))
+param([string]$AddinsRoot=(Join-Path $env:APPDATA 'Autodesk\Revit\Addins\2023'))
 $ErrorActionPreference='Stop'
 $base=[IO.Path]::GetFullPath($AddinsRoot)
 $target=[IO.Path]::GetFullPath((Join-Path $base 'SectionCheck'))
@@ -16,8 +16,8 @@ $manifest=@"
     <Assembly>$assembly</Assembly>
     <AddInId>507D20BF-836B-4DA7-BD95-D45149E4A0C2</AddInId>
     <FullClassName>SectionCheck.App</FullClassName>
-    <VendorId>ELNA</VendorId>
-    <VendorDescription>Проверка секции — автономный Revit Add-in</VendorDescription>
+    <VendorId>GMEX</VendorId><VendorDescription>GMEX</VendorDescription>
+
   </AddIn>
 </RevitAddIns>
 "@

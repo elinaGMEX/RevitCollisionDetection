@@ -89,6 +89,7 @@ public class CheckReport {
  public List<Summary> Summary=new List<Summary>();
  public List<string> ResolvedKeys=new List<string>();
  public List<Issue> Resolved=new List<Issue>();
+ public List<Issue> RecheckPending=new List<Issue>();
  public List<string> StandardPairs=new List<string>();
  public List<string> NativeClearedPairs=new List<string>();
  public List<string> CollectionNotes=new List<string>();

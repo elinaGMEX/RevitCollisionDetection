@@ -46,22 +46,24 @@ class ComparisonSelectionTests {
   string mode=(string)Call("CheckSignature","For",partial);cross.Enabled=false;Check(mode!=(string)Call("CheckSignature","For",partial),"Changed file scope invalidates recheck equivalence");cross.Enabled=true;
   partial.ModelComparisons.Reverse();Check(mode==(string)Call("CheckSignature","For",partial),"File row order does not invalidate equivalent recheck");
   using(var form=Form(snapshot,partial)){
-   form.Show();Application.DoEvents();var tabs=Controls(form).OfType<TabControl>().Single();tabs.SelectedIndex=1;Application.DoEvents();
-   var grid=Controls(form).OfType<DataGridView>().Single(g=>g.Name=="ModelComparisons");var rows=(IList<ModelComparisonRule>)grid.DataSource;
-   var models=Controls(form).OfType<CheckedListBox>().Single(c=>c.Name=="ComparisonModels");var systems=Controls(form).OfType<CheckedListBox>().Single(c=>c.Name=="SystemComparisons");
-   Check(rows.Count==21&&rows.All(r=>r.Enabled),"Opening preflight resets previous partial file choice to all mandatory defaults");
-   Check(systems.CheckedItems.Count==20,"Opening preflight resets previous partial system choice to all mandatory defaults");Shot(form,"all-defaults");
+   form.Show();Application.DoEvents();Check(!Controls(form).OfType<TabControl>().Any(),"One common confirmation window without tabs");Check(!Controls(form).OfType<DataGridView>().Any(),"Old role table and pair table removed");
+   var panel=Controls(form).Single(c=>c.GetType().Name=="ComparisonChoicePanel");Func<List<ModelComparisonRule>> selectedModels=()=>(List<ModelComparisonRule>)panel.GetType().GetMethod("SelectedModels").Invoke(panel,null);Func<List<string>> selectedSystems=()=>(List<string>)panel.GetType().GetMethod("SelectedSystems").Invoke(panel,null);Check(!Controls(panel).OfType<DataGridView>().Any(),"Pair table removed from simplified selection");
+   var models=Controls(form).OfType<ListView>().Single(c=>c.Name=="ComparisonModels");var systems=Controls(form).OfType<CheckedListBox>().Single(c=>c.Name=="SystemComparisons");var evacuation=Controls(form).OfType<CheckBox>().Single(c=>c.Name=="EvacuationAllSystems");
+   Check(selectedModels().Count==21&&selectedModels().All(r=>r.Enabled),"Opening preflight resets previous partial file choice to all mandatory defaults");
+   Check(systems.CheckedItems.Count==5&&evacuation.Checked&&selectedSystems().Count==20,"Opening preflight resets previous partial system choice to all mandatory defaults");Shot(form,"all-defaults");
    form.Size=new System.Drawing.Size(840,560);Shot(form,"minimum-window");form.Size=new System.Drawing.Size(1200,760);Application.DoEvents();
-   for(int i=2;i<models.Items.Count;i++)models.SetItemChecked(i,false);Application.DoEvents();
-   Check(rows.Count(r=>r.Enabled&&r.Available)==3,"Two selected files generate their cross pair and internal pairs");
-   models.SetItemChecked(2,true);Application.DoEvents();Check(rows.Count(r=>r.Enabled&&r.Available)==6,"Three selected files generate six comparisons");
-   Controls(form).OfType<Button>().Single(b=>b.Text=="Только между моделями").PerformClick();Check(rows.Count(r=>r.Enabled&&r.Available)==3,"Three-file cross-only mode has three comparisons");Shot(form,"three-models");
+   for(int i=2;i<models.Items.Count;i++)models.Items[i].Checked=false;Application.DoEvents();
+   Check(selectedModels().Count(r=>r.Enabled&&r.Available)==3,"Two selected files generate their cross pair and internal pairs");
+   models.Items[2].Checked=true;Application.DoEvents();Check(selectedModels().Count(r=>r.Enabled&&r.Available)==6,"Three selected files generate six comparisons");
+   Check(!Controls(form).OfType<Button>().Any(b=>b.Text=="Только между моделями"),"Pair-specific action removed");evacuation.Checked=false;for(int i=2;i<systems.Items.Count;i++)systems.SetItemChecked(i,false);Application.DoEvents();Check(selectedSystems().Count==3&&selectedSystems().Any(p=>p.Contains("Водопровод")&&p.Contains("Канализация")),"Sewer and water select their supported comparisons");Check(selectedSystems().All(p=>!p.Contains("Кабельные лотки")),"Unchecked trays do not participate");systems.SetItemChecked(2,true);Application.DoEvents();Check(selectedSystems().Count==6&&selectedSystems().Any(p=>p.Contains("Кабельные лотки")),"Adding trays expands comparisons to three groups");Check(systems.Items.Cast<object>().Select(o=>o.ToString()).SequenceEqual(new[]{"Канализация","Водопровод","Лотки ЭО","Отопление","Воздуховоды"}),"One checkbox per engineering group");Check(Controls(panel).OfType<GroupBox>().Select(g=>g.Text).OrderBy(t=>t).SequenceEqual(new[]{"Инженерные системы","Связи для проверки"}.OrderBy(t=>t)),"Requested group headings");evacuation.Checked=true;Application.DoEvents();Check(selectedSystems().Count==11&&selectedSystems().Count(p=>p.Contains("Пути эвакуации"))==5,"Evacuation independently checks all five engineering groups");Shot(form,"three-models");
    for(int i=0;i<systems.Items.Count;i++)systems.SetItemChecked(i,false);Application.DoEvents();
+   Check(selectedSystems().Count==5&&selectedSystems().All(p=>p.Contains("Пути эвакуации")),"Evacuation-only selection still checks every engineering system");evacuation.Checked=false;Application.DoEvents();Check(selectedSystems().Count==0,"Turning evacuation off preserves empty selection");
    var confirm=Controls(form).OfType<Button>().Single(b=>b.Text=="Подтвердить состав");Check(confirm.Enabled,"Partial comparison selection does not block confirmation");confirm.PerformClick();
    Check(form.DialogResult==DialogResult.OK,"Partial selection can actually be confirmed");
-   Check(((List<ModelComparisonRule>)form.GetType().GetProperty("ModelPairs").GetValue(form,null)).Count(r=>r.Enabled)==3,"Confirmed dialog captures selected file pairs");
+   Check(((List<ModelComparisonRule>)form.GetType().GetProperty("ModelPairs").GetValue(form,null)).Count(r=>r.Enabled)==6,"Confirmed dialog captures selected file pairs");
    Check(((List<string>)form.GetType().GetProperty("SystemComparisons").GetValue(form,null)).Count==0,"Confirmed dialog captures empty engineering scope");
   }
+  using(var missingForm=Form(missing,new Settings())){missingForm.Show();Application.DoEvents();var links=Controls(missingForm).OfType<ListView>().Single();var unavailable=links.Items.Cast<ListViewItem>().Single(i=>i.Text.Contains("ОВ1"));Check(unavailable.Text=="ОВ1 (связь отсутствует)"&&unavailable.ForeColor==System.Drawing.Color.DarkRed&&!unavailable.Checked,"Missing mandatory link is shown once in red with requested suffix");unavailable.Checked=true;Application.DoEvents();Check(!unavailable.Checked,"Missing link cannot be checked as available");Check(!Controls(missingForm).OfType<TabControl>().Any(),"Partial composition uses the same common window");Shot(missingForm,"missing-link");}
   Console.WriteLine("Comparison selection checks passed: "+checks+". Native Revit validation remains separate.");
  }
 }

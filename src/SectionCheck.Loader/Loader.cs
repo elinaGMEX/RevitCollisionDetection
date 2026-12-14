@@ -14,7 +14,7 @@ namespace SectionCheck.Loader {
    if(Instance!=null)return Result.Succeeded;Root=Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);LoaderHash=UpdateJson.Hash(Assembly.GetExecutingAssembly().Location);Manager=new UpdateManager(new UpdateStore(Root)){ConfigureCallback=new Action(ShowUpdates)};
    try{Manager.Start();var panel=application.GetRibbonPanels().FirstOrDefault(p=>p.Name=="Координация инженерных сетей")??application.CreateRibbonPanel("Координация инженерных сетей");if(panel.GetItems().Any(i=>i.Name=="SectionCheck"))throw new InvalidOperationException("Уже зарегистрирована прежняя кнопка плагина. Оставьте один SectionCheck.addin и перезапустите Revit.");
     var button=(PushButton)panel.AddItem(new PushButtonData("SectionCheck","\u200B",Assembly.GetExecutingAssembly().Location,typeof(OpenCommand).FullName));mainButton=button;button.ToolTip="Координация инженерных сетей — "+Manager.Current.Manifest.Version;button.LargeImage=Icon(112);button.Image=Icon(16);
-    panel.AddItem(new PushButtonData("SectionCheckUpdates","Обновления",Assembly.GetExecutingAssembly().Location,typeof(UpdatesCommand).FullName));
+    var updatesPanel=application.GetRibbonPanels().FirstOrDefault(p=>p.Name==RibbonButtons.UpdatesPanelName)??application.CreateRibbonPanel(RibbonButtons.UpdatesPanelName);RibbonButtons.AddUpdatesButton(updatesPanel,Assembly.GetExecutingAssembly().Location);
     Instance=this;wake=ExternalEvent.Create(this);application.Idling+=OnIdle;SectionCheck.RibbonAppearance.Configure();Configure();Log("START "+Manager.Current.Manifest.Id);return Result.Succeeded;
    }catch(Exception ex){Log("START ERROR "+ex);TaskDialog.Show("Загрузчик координации",ex.Message);return Result.Failed;}
   }

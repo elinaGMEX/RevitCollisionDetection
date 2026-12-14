@@ -25,6 +25,11 @@ class SectionSelectionTests {
   var partial=BatchReports.Combine(new List<CheckReport>{Report("1")},new List<string>{"1","2"});
   Assert(partial.Cancelled&&!partial.ScopeConfirmed&&partial.Status!="Проверка выполнена"&&partial.Limitations.Any(s=>s.Contains("2")),"Unvisited section prevents a complete result");
   Assert(BatchReports.Combine(new List<CheckReport>{first},new List<string>{"1"})==first,"Single section preserves existing behavior");
-  Console.WriteLine("Section selection and batch reports: 11 checks passed.");
+  var history=Report("1");history.Resolved.Add(Pair("fixed"));history.RecheckPending.Add(Pair("pending"));history.FloorResults.Add(new FloorResult{Key="basement",Name="Подвал",ScopeConfirmed=true});
+  var restored=Json.Read<CheckReport>(Json.Write(history));Assert(restored.Resolved.Single().Key=="fixed"&&restored.RecheckPending.Single().Key=="pending","Resolved and pending history survives report serialization");
+  var method=typeof(Engine).GetMethod("PreviousFloor",BindingFlags.Static|BindingFlags.NonPublic);var floorHistory=(CheckReport)method.Invoke(null,new object[]{restored,new FloorChoice{Key="basement",Name="Подвал"}});
+  Assert(floorHistory.Resolved.Single().Key=="fixed"&&floorHistory.RecheckPending.Single().Key=="pending","Per-floor recheck retains resolved and pending collision history");
+  restored.Resolved[0].Floors=new[]{"Этаж 4"};floorHistory=(CheckReport)method.Invoke(null,new object[]{restored,new FloorChoice{Key="basement",Name="Подвал"}});Assert(floorHistory.Resolved.Count==0,"History for another floor cannot inflate resolved count");
+  Console.WriteLine("Section selection and batch reports: 14 checks passed.");
  }
 }

@@ -9,17 +9,19 @@ internal sealed class CheckController : IExternalEventHandler,IDisposable {
  static readonly Dictionary<Document,CheckController> sessions=new Dictionary<Document,CheckController>();
  public static bool AnyBusy{get{return sessions.Values.Any(s=>s.IsBusy);}}
  public static int SessionCount{get{return sessions.Count;}}
+ public static long LastOpenMilliseconds{get;private set;}
  readonly Document document;ExternalEvent externalEvent;Action<UIApplication> pending;bool disposed;
  public CheckForm Form {get;private set;}public bool IsBusy {get{return pending!=null||executing;}}bool executing;
  CheckController(Document doc){document=doc;}
  public static CheckController Open(UIApplication app,string configPath) {
+  var startup=System.Diagnostics.Stopwatch.StartNew();
   EscapeReset.Start();
   var doc=app.ActiveUIDocument.Document;CheckController existing;
-  if(sessions.TryGetValue(doc,out existing)&&!existing.Form.IsDisposed){if(existing.Form.WindowState==FormWindowState.Minimized)existing.Form.WindowState=FormWindowState.Normal;existing.Form.Show();existing.Form.Activate();return existing;}
+  if(sessions.TryGetValue(doc,out existing)&&!existing.Form.IsDisposed){if(existing.Form.WindowState==FormWindowState.Minimized)existing.Form.WindowState=FormWindowState.Normal;existing.Form.Show();existing.Form.Activate();LastOpenMilliseconds=startup.ElapsedMilliseconds;return existing;}
   Visualization.Clear(doc);
   var controller=new CheckController(doc);try{controller.externalEvent=ExternalEvent.Create(controller);
   controller.Form=new CheckForm(app,controller,configPath);sessions[doc]=controller;
-  controller.Form.Show(new RevitOwner(app.MainWindowHandle));return controller;}catch{if(controller.Form!=null)controller.Form.Dispose();controller.Dispose();if(sessions.Count==0&&!Visualization.HasDisplay)EscapeReset.Stop();throw;}
+  controller.Form.Show(new RevitOwner(app.MainWindowHandle));LastOpenMilliseconds=startup.ElapsedMilliseconds;return controller;}catch{if(controller.Form!=null)controller.Form.Dispose();controller.Dispose();if(sessions.Count==0&&!Visualization.HasDisplay)EscapeReset.Stop();throw;}
  }
  public bool Submit(Action<UIApplication> action) {
   if(disposed||IsBusy)return false;pending=action;Form.SetBusy(true);

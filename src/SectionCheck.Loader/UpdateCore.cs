@@ -7,6 +7,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
+[assembly: AssemblyCompany("GMEX")]
+[assembly: AssemblyCopyright("GMEX")]
 namespace SectionCheck.Updates {
  public sealed class DocumentState {public bool Linked,Modifiable,ReadOnly;}
  public static class UpdateSafety {public static bool CanSwitch(IEnumerable<DocumentState> documents){return !documents.Any(d=>d.Modifiable||!d.Linked&&d.ReadOnly);}}
