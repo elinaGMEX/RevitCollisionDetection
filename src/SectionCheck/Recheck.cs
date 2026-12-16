@@ -12,7 +12,7 @@ internal static class Recheck {
   foreach(var issue in previous.Remaining.Concat(previous.Resolved).Concat(previous.RecheckPending).Where(i=>i.A!=null&&i.B!=null&&i.Key!=null).GroupBy(i=>i.Key).Select(g=>g.First())) {
    if(active.Contains(issue.Key)){if(!current.Remaining.Any(i=>i.Key==issue.Key))current.RecheckPending.Add(issue);continue;}
    if(current.StandardPairs.Contains(issue.Key))continue;
-   if(settings.Exclusions.Any(e=>e.Model==current.Model&&e.SourceContext==current.SourceContext&&(String.IsNullOrEmpty(e.Section)||e.Section==current.Section)&&Identity.Pair(e.A,e.B)==issue.Key))continue;
+   if(settings.Exclusions.Any(e=>ExclusionRules.InScope(e,current.Model,current.Section)&&ExclusionRules.PairMatches(e,current.Model,issue.A.Key,issue.B.Key)))continue;
    Node a,b;
    if(!sameScope||!map.TryGetValue(issue.A.Key,out a)||!map.TryGetValue(issue.B.Key,out b)||a.Errors.Count>0||b.Errors.Count>0||!a.Info.HasBody||!b.Info.HasBody||!(verifiedPairs.Contains(issue.Key)||!Geometry.Overlap(a.Min,a.Max,b.Min,b.Max,Math.Max(settings.ContactToleranceMm,settings.MinimumClearanceMm)/304.8))) {
     current.RecheckPending.Add(issue);current.Unverified.Add(new Issue{Key=issue.Key,A=issue.A,B=issue.B,Group=issue.Group,Kind="Повторная проверка",Reason="Исчезновение из выборки не подтверждает исправление: изменился контур, недоступен элемент или неполная геометрия"});continue;

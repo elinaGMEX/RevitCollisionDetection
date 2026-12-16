@@ -1,6 +1,7 @@
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 $files=@(Get-ChildItem -LiteralPath (Join-Path $repo 'src') -File -Recurse | Where-Object {$_.FullName -notmatch '\\release\\|\\bin\\|\\obj\\'}) + @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.ps1' -File) + @(Get-Item -LiteralPath (Join-Path $repo 'tests\NativeAudit\UpdateNativeDriver.cs'))
+$files+=@(Get-Item -LiteralPath (Join-Path $repo 'tests\NativeAudit\HotUpdateAcceptance.cs'))
 $sha=[Security.Cryptography.SHA256]::Create()
 try{
  $records=foreach($file in ($files | Sort-Object FullName)){

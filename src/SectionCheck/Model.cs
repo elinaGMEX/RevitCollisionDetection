@@ -83,7 +83,7 @@ public class CheckReport {
  public bool ScopeConfirmed, Cancelled;
  public List<string> Limitations=new List<string>();
  public List<CoverageIssue> CoverageIssues=new List<CoverageIssue>();
- public List<LinkInfo> Links=new List<LinkInfo>();
+ public List<LinkInfo> Links=new List<LinkInfo>();public List<string> AvailableSourceRoles=new List<string>();
  public List<ElementInfo> Inventory=new List<ElementInfo>();
  public List<Issue> Remaining=new List<Issue>(), Unverified=new List<Issue>(), Touches=new List<Issue>();
  public List<Summary> Summary=new List<Summary>();

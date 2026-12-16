@@ -17,6 +17,7 @@ public static partial class Engine {
   settings.MinimumClearanceMm=0;var overlap=node("fixture-overlap",Groups.Sewer,Geometry.Cylinder(new XYZ(80/304.8,0,0),XYZ.BasisZ,50/304.8,100/304.8));
   Func<Node,CheckReport> check=other=>{var report=new CheckReport{Model="transient",Section="test",ScopeConfirmed=true};Collisions.Check(new List<Node>{first,other},scope,settings,report,null);return report;};
   var body=check(overlap);test(body.Remaining.Count==1&&body.Remaining[0].Kind=="Физическое пересечение","Physical collision uses actual Solid");
+  settings.Exclusions.Add(new Exclusion{Model="transient",Section="test",A=first.Info.Key,B=overlap.Info.Key,SourceContext="previous-Revit-session",Reason="confirmed"});var excluded=check(overlap);test(excluded.Remaining.Count==0&&excluded.Unverified.Count==0&&excluded.Excluded==1,"Excluded stable pair is skipped by geometry after session context changes");settings.Exclusions.Clear();
   overlap.Info.Group=Groups.Water;var same=check(overlap);test(same.Remaining.Count==1,"Same system without physical connections is still checked");overlap.Info.Group=Groups.Sewer;
   overlap.Parts[0].Kind="Изоляция";var insulation=check(overlap);test(insulation.Remaining.Count==1&&insulation.Remaining[0].Kind=="Пересечение изоляции","Modeled insulation receives separate collision type");
   overlap.Info.Group=Groups.Evacuation;overlap.Parts[0].Kind="Тело";var zone=check(overlap);test(zone.Remaining.Count==1&&zone.Remaining[0].Kind=="Нарушение свободного габарита","Free volume collision receives separate type");

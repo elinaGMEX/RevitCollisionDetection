@@ -4,7 +4,7 @@ using System.Linq;
 using System.Windows.Forms;
 namespace SectionCheck {
 internal static class UxDialog {
- public static void Setup(Form form){form.AutoScaleMode=AutoScaleMode.Dpi;form.Font=new Font("Segoe UI",9F);form.StartPosition=FormStartPosition.CenterParent;form.MinimizeBox=false;var area=Screen.PrimaryScreen.WorkingArea;form.Size=new Size(Math.Min(form.Width,area.Width-24),Math.Min(form.Height,area.Height-24));}
+ public static void Setup(Form form){var preferred=form.Size;var minimum=form.MinimumSize;form.AutoScaleDimensions=new SizeF(96F,96F);form.AutoScaleMode=AutoScaleMode.Dpi;form.Font=new Font("Segoe UI",9F);form.StartPosition=FormStartPosition.CenterParent;form.MinimizeBox=false;WindowLayout.Attach(form,preferred,minimum);}
  public static Button Button(string text,EventHandler action){var b=new Button{Text=text,AutoSize=true,MinimumSize=new Size(85,30)};if(action!=null)b.Click+=action;return b;}
  public static void Help(IWin32Window owner){using(var form=new Form{Text="Инструкция — "+typeof(Engine).Assembly.GetName().Version.ToString(3),Width=830,Height=650}){
   Setup(form);var text=new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,BackColor=SystemColors.Window,BorderStyle=BorderStyle.None,Text=

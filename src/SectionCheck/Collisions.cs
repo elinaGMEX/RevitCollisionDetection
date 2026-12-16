@@ -9,7 +9,7 @@ internal static class Collisions {
  public static HashSet<string> Check(List<Node> nodes,Scope scope,Settings settings,CheckReport report,Func<bool> cancelled) {
   var connections=new LocalConnections(settings);var tested=new HashSet<string>();var ordered=nodes.OrderBy(n=>n.Min.X).ToList();double tol=settings.VolumeToleranceMm3/Math.Pow(304.8,3);var selectedPairs=new HashSet<string>(SystemPairs.Selected(settings));double broadPad=Math.Max(settings.ContactToleranceMm,settings.MinimumClearanceMm)/304.8;
   foreach(var n in nodes)foreach(var part in n.Parts){var pts=Geometry.Corners(part.Solid.GetBoundingBox()).ToList();part.Min=new XYZ(pts.Min(p=>p.X),pts.Min(p=>p.Y),pts.Min(p=>p.Z));part.Max=new XYZ(pts.Max(p=>p.X),pts.Max(p=>p.Y),pts.Max(p=>p.Z));}
-  var exclusions=new HashSet<string>(settings.Exclusions.Where(e=>e.Model==report.Model&&e.SourceContext==report.SourceContext&&(String.IsNullOrEmpty(e.Section)||e.Section==report.Section)).Select(e=>Identity.Pair(e.A,e.B)));
+  var exclusions=ExclusionRules.Pairs(settings.Exclusions,report.Model,report.Section);
   var modelPairs=ComparisonSelection.AllowedModelPairs(settings);var modelKeys=nodes.Select(n=>n.Context).Distinct().ToDictionary(c=>c,c=>SourceCatalog.Key(c.Doc));
   var hidden=new HashSet<string>();
   for(int i=0;i<ordered.Count;i++) {

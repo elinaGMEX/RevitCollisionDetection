@@ -19,8 +19,8 @@ internal partial class CheckForm {
  List<Exclusion> lastExclusions=new List<Exclusion>();Button undoExclusion;SplitContainer resultSplit;bool refreshingFilters;string comparisonText="",modelKey;
  static ComboBox Filter(string[] values,int width){var box=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=width};box.Items.AddRange(values);box.SelectedIndex=0;return box;}
  void InitializeUx(){
-  AutoScaleMode=AutoScaleMode.Dpi;Font=new Font("Segoe UI",9F);Text="Координация инженерных сетей "+typeof(Engine).Assembly.GetName().Version.ToString(3)+" — Revit 2023";
-  var area=Screen.FromHandle(app.MainWindowHandle).WorkingArea;Size=new Size(Math.Min(1280,area.Width-32),Math.Min(900,area.Height-32));MinimumSize=new Size(680,430);StartPosition=FormStartPosition.Manual;Location=new Point(area.Left+Math.Max(0,(area.Width-Width)/2),area.Top+Math.Max(0,(area.Height-Height)/2));
+  AutoScaleDimensions=new SizeF(96F,96F);AutoScaleMode=AutoScaleMode.Dpi;Font=new Font("Segoe UI",9F);Text="Координация инженерных сетей "+typeof(Engine).Assembly.GetName().Version.ToString(3)+" — Revit 2023";
+  Size=new Size(1280,900);MinimumSize=new Size(680,430);StartPosition=FormStartPosition.Manual;WindowLayout.Configure(app.MainWindowHandle,Path.Combine(Path.GetDirectoryName(config),"window-layout.json"));WindowLayout.Attach(this,new Size(1280,900),new Size(680,430));
   modelKey=Identity.Model(app.ActiveUIDocument.Document);
   var shell=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=6,Padding=new Padding(8)};for(int i=0;i<4;i++)shell.RowStyles.Add(new RowStyle(SizeType.AutoSize));shell.RowStyles.Add(new RowStyle(SizeType.Percent,100));shell.RowStyles.Add(new RowStyle(SizeType.AutoSize));
   var top=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false};

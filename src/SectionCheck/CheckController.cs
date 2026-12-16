@@ -17,7 +17,7 @@ internal sealed class CheckController : IExternalEventHandler,IDisposable {
   var startup=System.Diagnostics.Stopwatch.StartNew();
   EscapeReset.Start();
   var doc=app.ActiveUIDocument.Document;CheckController existing;
-  if(sessions.TryGetValue(doc,out existing)&&!existing.Form.IsDisposed){if(existing.Form.WindowState==FormWindowState.Minimized)existing.Form.WindowState=FormWindowState.Normal;existing.Form.Show();existing.Form.Activate();LastOpenMilliseconds=startup.ElapsedMilliseconds;return existing;}
+  if(sessions.TryGetValue(doc,out existing)&&!existing.Form.IsDisposed){if(existing.Form.WindowState==FormWindowState.Minimized)existing.Form.WindowState=FormWindowState.Normal;existing.Form.Show();existing.Form.Activate();WindowLayout.Restore(existing.Form);LastOpenMilliseconds=startup.ElapsedMilliseconds;return existing;}
   Visualization.Clear(doc);
   var controller=new CheckController(doc);try{controller.externalEvent=ExternalEvent.Create(controller);
   controller.Form=new CheckForm(app,controller,configPath);sessions[doc]=controller;
