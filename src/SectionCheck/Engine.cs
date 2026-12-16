@@ -6,7 +6,7 @@ using Autodesk.Revit.DB;
 namespace SectionCheck {
 public static partial class Engine {
  public static CheckReport Run(Document document,string section,Settings settings,CheckReport previous,Func<bool> cancelled) {
-  try{Validation.Settings(settings);}catch(Exception ex){var invalid=new CheckReport{Section=section,Model=Identity.Model(document)};Coverage.Add(invalid,"settings_invalid","Проверка не выполнена: неверные настройки.","Исправьте конфигурацию.",ex.Message);Finish(invalid);return invalid;}
+  try{Validation.Settings(settings);ProjectExclusions.Apply(document,settings);}catch(Exception ex){var invalid=new CheckReport{Section=section,Model=Identity.Model(document)};Coverage.Add(invalid,"settings_invalid","Проверка не выполнена: не удалось прочитать настройки или общие исключения проекта.","Исправьте конфигурацию или проверьте хранилище исключений в модели.",ex.Message);Finish(invalid);return invalid;}
   var clock=System.Diagnostics.Stopwatch.StartNew();var requestedCancel=cancelled;cancelled=()=>requestedCancel!=null&&requestedCancel()||clock.Elapsed.TotalSeconds>settings.MaxRunSeconds;
   List<FloorChoice> selected;try{selected=Floors.Selected(document,settings);}catch(Exception ex){var failed=new CheckReport{Section=section,Model=Identity.Model(document),StartedUtc=DateTime.UtcNow.ToString("o")};Coverage.Add(failed,"floor_missing","Этажи проверки не определены.","Выберите доступные этажи в списке.",ex.Message);Finish(failed);return failed;}
   var runs=new List<CheckReport>();foreach(var floor in selected){if(cancelled!=null&&cancelled())break;runs.Add(RunFloor(document,section,settings,PreviousFloor(previous,floor),cancelled,floor));if(runs.Last().Cancelled)break;}

@@ -6,6 +6,12 @@ namespace SectionCheck {
 public static partial class Engine {
  // Creates only transient geometry; no elements, transactions, parameters or views are changed.
  public static string GeometryRegressionTests(Document document){int checks=0;var failures=new List<string>();Action<bool,string> test=(ok,name)=>{checks++;if(!ok)failures.Add(name);};
+  test(Groups.Piping(MEPSystemClassification.SupplyHydronic.ToString())==Groups.Heating,"Native Revit supply hydronic classification is heating");
+  test(Groups.Piping(MEPSystemClassification.ReturnHydronic.ToString())==Groups.Heating,"Native Revit return hydronic classification is heating");
+  test(FloorHeights.Upper(-3050,0,true,300)==-300,"Basement upper limit follows slab underside -0.300 m");
+  var basement=Boundaries.Make(new List<XYZ>{new XYZ(-1,-1,-3050/304.8),new XYZ(1,-1,-3050/304.8),new XYZ(1,1,-3050/304.8),new XYZ(-1,1,-3050/304.8)},2750/304.8,true,"Basement slab underside fixture");
+  test(Geometry.Intersect(Geometry.Cylinder(new XYZ(0,0,-200/304.8),XYZ.BasisZ,10/304.8,50/304.8),basement.Solid).Volume<=1e-12,"Native Solid above -0.300 m is outside basement calculation");
+  test(Geometry.Intersect(Geometry.Cylinder(new XYZ(0,0,-500/304.8),XYZ.BasisZ,10/304.8,50/304.8),basement.Solid).Volume>1e-12,"Native Solid below -0.300 m stays in basement calculation");
   var context=new Context{Doc=document,Path="native-regression",Transform=Transform.Identity};var settings=new Settings{MinimumClearanceMm=10};
   var scope=Boundaries.Make(new List<XYZ>{new XYZ(-2,-2,-1),new XYZ(2,-2,-1),new XYZ(2,2,-1),new XYZ(-2,2,-1)},3,true,"Transient native geometry fixture");
   Func<string,string,Solid,Node> node=(key,group,solid)=>{var points=Geometry.Corners(solid.GetBoundingBox()).ToArray();return new Node{Context=context,Info=new ElementInfo{Key=key,Group=group,HasBody=true},Min=new XYZ(points.Min(p=>p.X),points.Min(p=>p.Y),points.Min(p=>p.Z)),Max=new XYZ(points.Max(p=>p.X),points.Max(p=>p.Y),points.Max(p=>p.Z)),Parts=new List<Part>{new Part{Solid=solid,Kind="Тело"}}};};

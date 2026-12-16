@@ -37,14 +37,14 @@ public static class Reporting {
  }
  static void CategoryTables(StringBuilder s,CheckReport r){var rows=CollisionPresentation.Rows(r,"Все");for(int index=0;index<IssueCategories.Names.Length;index++){
   var visible=rows.Where(row=>IssueCategories.Index(row.Issue)==index).ToList();
-  s.Append("<details><summary style='font-size:18px;font-weight:600;padding:14px;background:#edf2f6;margin:8px 0;cursor:pointer'>"+E(IssueCategories.Names[index])+" — "+E(ResultLabels.Category(r,index,"Все"))+"; пар: "+visible.Count+"</summary>");foreach(var row in visible)row.Issue.Reason=row.Result+(String.IsNullOrWhiteSpace(row.Issue.Reason)?"":"; "+row.Issue.Reason);Table(s,"Пары элементов",visible.Select(row=>row.Issue).ToList());s.Append("</details>");
+  s.Append("<details><summary style='font-size:18px;font-weight:600;padding:14px;background:#edf2f6;margin:8px 0;cursor:pointer'>"+E(IssueCategories.Names[index])+" — "+E(ResultLabels.Category(r,index,"Все"))+"; пар: "+visible.Count+"</summary>");Table(s,visible);s.Append("</details>");
  }}
- static void Table(StringBuilder s,string title,List<Issue> issues) {
-  s.Append("<h2>"+E(title)+" ("+issues.Count+")</h2><table><tr><th>Секции</th><th>Этажи</th><th>Группа / тип</th><th>Первый элемент</th><th>Второй элемент</th><th>Координаты, мм</th><th>Глубина, мм</th><th>Ответственный / замечание</th><th>Кто исправляет</th></tr>");
-  foreach(var i in issues)s.Append("<tr><td>"+E(String.Join(", ",i.Sections??new string[0]))+"</td><td>"+E(String.Join(", ",i.Floors??new string[0]))+"</td><td>"+E(i.Group)+"<br>"+E(i.Kind)+"</td><td>"+Element(i.A)+"</td><td>"+Element(i.B)+"</td><td>"+E(Point(i.PointMm))+"</td><td>"+E(i.DepthMm.HasValue?i.DepthMm.Value.ToString("F3"):"не определена")+"</td><td>"+E(i.Responsible)+"<br>"+E(i.Reason)+"</td><td>"+E(i.Assignee)+"</td></tr>");s.Append("</table>");
+ static void Table(StringBuilder s,List<PresentedCollision> rows) {
+  s.Append("<table><tr><th>№</th><th>Результат</th><th>Первая система / ID</th><th>Вторая система / ID</th><th>Кто исправляет</th></tr>");
+  foreach(var row in rows){var i=row.Issue;s.Append("<tr><td>"+i.Number+"</td><td>"+E(row.Result)+(row.HasUnverified?"<br><small>часть условий этой пары не проверена</small>":"")+(String.IsNullOrWhiteSpace(i.Reason)?"":"<details><summary>Пояснение</summary>"+E(i.Reason)+"</details>")+"</td><td>"+CompactElement(i.A)+"</td><td>"+CompactElement(i.B)+"</td><td><strong>"+E(String.IsNullOrWhiteSpace(i.Assignee)?"Не назначен":i.Assignee)+"</strong>"+(String.IsNullOrWhiteSpace(i.Comment)?"":"<br>"+E(i.Comment))+"</td></tr>");}s.Append("</table>");
  }
- static string Element(ElementInfo e) {return e==null?"": "<strong>"+E(e.Group)+" — ID "+E(e.Id)+"</strong><br>"+E(e.Name)+"<br>Система: "+E(e.System)+"<br>Файл: "+E(e.File)+"<br><small>"+E(e.InstancePath)+"</small>";}
- static string Point(double[] p) {return p==null?"не определены":String.Join("; ",p.Select(x=>x.ToString("F2")));}
+ static string CompactElement(ElementInfo e){return e==null?"—":"<strong>"+E(String.IsNullOrWhiteSpace(e.System)?e.Group:e.System)+"</strong><br>ID "+E(e.Id);}
+ static string Element(ElementInfo e) {return CompactElement(e);} static string Point(double[] p) {return p==null?"не определены":String.Join("; ",p.Select(x=>x.ToString("F2")));}
  public static string Safe(string name){foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');return name;}
 }
 }

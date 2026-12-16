@@ -2,8 +2,9 @@ using System;
 using System.Linq;
 namespace SectionCheck {
 internal partial class CheckForm {
+ public void RefreshProjectExclusions(){RefreshDisplayedExclusions(controller.ProjectSettings(config));}
  void RebuildDisplayedRows(Settings settings){
-  allRows.Clear();if(report==null)return;
+  allRows.Clear();if(report==null)return;ProjectExclusionData.Apply(settings,modelKey,controller.SharedExclusions);
   allRows.AddRange(UxExclusions.Rows(report,settings.Exclusions).Select(r=>new ViewRow(r.Issue,r.Result){HasUnverified=r.HasUnverified}));
   int hidden=CollisionPresentation.Rows(report,"Все").Count-allRows.Count;if(hidden>0)UpdateDisplayedSummary(hidden);
  }

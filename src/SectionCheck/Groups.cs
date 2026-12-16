@@ -7,7 +7,7 @@ internal static class Groups {
   switch(group){case "В":return Water;case "К":return Sewer;case "ОВ":return Ducts;case "ЭО":return Trays;case "?":return Unknown;default:return group;}
  }
  public static string Piping(string classification) {
-  switch(classification){case "DomesticColdWater":case "DomesticHotWater":return Water;case "Sanitary":case "Storm":return Sewer;case "HydronicSupply":case "HydronicReturn":return Heating;default:return Unknown;}
+  switch(classification){case "DomesticColdWater":case "DomesticHotWater":return Water;case "Sanitary":case "Storm":return Sewer;case "SupplyHydronic":case "ReturnHydronic":case "HydronicSupply":case "HydronicReturn":return Heating;default:return Unknown;}
  }
  public static string Responsible(string a,string b) {
   Func<string,string> section=g=>g==Water||g==Sewer?"Водоснабжение и канализация":g==Heating?"Отопление":g==Ducts?"Вентиляция":g==Trays?"Электроснабжение":"Требуется определить раздел";

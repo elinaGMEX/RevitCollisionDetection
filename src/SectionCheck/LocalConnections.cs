@@ -15,7 +15,8 @@ internal sealed class LocalConnections {
  // assembly interface. A system name or an arbitrary graph path is not proof.
  public bool IsAssemblyPair(Node a,Node b){
   if(a.Context.Path!=b.Context.Path||!a.Context.Doc.Equals(b.Context.Doc)||ZoneVolumes.IsZone(a.Info.Group)||ZoneVolumes.IsZone(b.Info.Group))return false;
-  var first=Host(a);var last=Host(b);if(first==null||last==null||first.Id==last.Id)return false;
+  var first=Host(a);var last=Host(b);if(first==null||last==null)return false;
+  if(first.Id==last.Id){if(a.Element==null||b.Element==null||a.Element.Id==b.Element.Id||!AssemblyMembership.CanContainMepAssembly(first))return false;evidence.Add(Identity.Pair(a.Info.Key,b.Info.Key)+"; штатная сборочная пара: вложенная деталь и её сборка Revit "+first.Id.IntegerValue+"; исключена из результатов проверки.");return true;}
   var neighbours=Edges(a.Context,first);bool connected=neighbours.Any(e=>e.To.Owner.Id==last.Id);string proof="прямое физическое соединение Revit";
   if(!connected)foreach(var edge in neighbours){var member=edge.To.Owner;if(!Bridge(member))continue;var curve=member as MEPCurve;if(curve!=null){var location=curve.Location as LocationCurve;double budget=2*Math.Max(Geometry.PortRadius(edge.From),Geometry.PortRadius(edge.To))*settings.LocalJointMaxDiameters;if(location==null||location.Curve.Length>budget)continue;}if(Edges(a.Context,member).Any(e=>e.From.Id!=edge.To.Id&&e.To.Owner.Id==last.Id)){connected=true;proof=curve==null?"физическое соединение через одну общую соединительную деталь":"физическое соединение через один короткий соединительный участок";break;}}
   if(!connected&&HasCompactAssemblyPath(a.Context,first,last)){connected=true;proof="компактная цепочка физических соединений через детали и короткие участки";}
@@ -31,7 +32,7 @@ internal sealed class LocalConnections {
    }
   }return false;
  }
- static Element Host(Node node){var insulation=node.Element as InsulationLiningBase;return insulation==null?node.Element:node.Context.Doc.GetElement(insulation.HostElementId);}
+ static Element Host(Node node){var insulation=node.Element as InsulationLiningBase;return AssemblyMembership.Root(insulation==null?node.Element:node.Context.Doc.GetElement(insulation.HostElementId));}
  string Key(Context context,Element element){return context.Path+"|"+element.Id.IntegerValue;}
  List<Edge> Edges(Context context,Element element){var key=Key(context,element);List<Edge> found;if(edges.TryGetValue(key,out found))return found;found=new List<Edge>();foreach(var port in Geometry.Connectors(element).Where(Geometry.Physical)){if(!port.IsConnected)continue;foreach(Connector peer in port.AllRefs){if(!Geometry.Physical(peer)||peer.Owner.Id==element.Id||port.Domain!=peer.Domain)continue;if(port.IsConnectedTo(peer))found.Add(new Edge{From=port,To=peer});}}edges[key]=found;return found;}
  List<Tuple<SocketRegion,SocketRegion>> Pairs(Node a,Node b){var key=Identity.Pair(a.Info.Key,b.Info.Key);List<Tuple<SocketRegion,SocketRegion>> result;if(pairs.TryGetValue(key,out result))return result;result=new List<Tuple<SocketRegion,SocketRegion>>();possible[key]=new List<Tuple<SocketRegion,SocketRegion>>();verifiedPairs[key]=new List<Tuple<SocketRegion,SocketRegion>>();
@@ -46,7 +47,7 @@ internal sealed class LocalConnections {
    }
   }pairs[key]=result;return result;
  }
- static bool Bridge(Element element){if(element is MEPCurve)return true;if(!(element is FamilyInstance)||element.Category==null)return false;return new[]{BuiltInCategory.OST_PipeFitting,BuiltInCategory.OST_PipeAccessory,BuiltInCategory.OST_DuctFitting,BuiltInCategory.OST_DuctAccessory,BuiltInCategory.OST_CableTrayFitting}.Contains((BuiltInCategory)element.Category.Id.IntegerValue);}
+ static bool Bridge(Element element){return AssemblyMembership.CanOwnInterface(element);}
  SocketRegion Socket(Node node,Connector port,bool broad=false){var key=node.Info.Key+"|"+port.Id+"|"+broad;SocketRegion cached;if(sockets.TryGetValue(key,out cached))return cached;bool round=port.Shape==ConnectorProfileType.Round;double radius=Geometry.PortRadius(port),x=round?radius:port.Width/2,y=round?radius:port.Height/2;double pad=Math.Max(settings.ContactToleranceMm/304.8,node.Context.Doc.Application.ShortCurveTolerance);var frame=node.Context.Transform.Multiply(port.CoordinateSystem);var inverse=frame.Inverse;
   foreach(var part in node.Parts)foreach(Autodesk.Revit.DB.Edge edge in part.Solid.Edges){var points=edge.Tessellate();for(int i=1;i<points.Count;i++){var p=inverse.OfPoint(points[i-1]);var q=inverse.OfPoint(points[i]);double lo=0,hi=1;if(Math.Abs(q.Z-p.Z)<1e-12){if(Math.Abs(p.Z)>pad)continue;}else{double first=(-pad-p.Z)/(q.Z-p.Z),last=(pad-p.Z)/(q.Z-p.Z);lo=Math.Max(0,Math.Min(first,last));hi=Math.Min(1,Math.Max(first,last));if(lo>hi)continue;}foreach(double t in new[]{lo,hi}){var v=p+(q-p)*t;if(round)x=Math.Max(x,Math.Sqrt(v.X*v.X+v.Y*v.Y));else{x=Math.Max(x,Math.Abs(v.X));y=Math.Max(y,Math.Abs(v.Y));}}}}
   double depth=broad?Math.Max(2*radius,settings.ConnectionZoneLengthMm/609.6):Math.Max(settings.ContactToleranceMm/304.8,port.EngagementLength);

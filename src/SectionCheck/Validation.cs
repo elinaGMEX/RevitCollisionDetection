@@ -10,6 +10,7 @@ internal static class Validation {
   foreach(var field in typeof(Settings).GetFields().Where(f=>f.FieldType==typeof(double)))Finite((double)field.GetValue(s),field.Name);
   if(s.Scopes==null||s.GridBoundaryRules==null||s.ZoneFamilies==null||s.CollisionNotes==null||s.Exclusions==null||s.StandardMountings==null||s.RequiredGroups==null||s.SectionParameters==null||s.HostPipeParameters==null||s.SelectedLevelKeys==null||s.ExpectedLinks==null)throw new InvalidDataException("Списки конфигурации не могут быть null.");
   if(s.ExpectedLinks.Any(String.IsNullOrWhiteSpace))throw new InvalidDataException("Имя обязательной модели не может быть пустым.");
+  if(s.BasementCeilingOffsetMm<0||s.BasementCeilingOffsetMm>3000)throw new InvalidDataException("Отступ до низа перекрытия подвала должен быть от 0 до 3000 мм.");
   if(s.SourceRoleFiles==null||s.SourceRoleFiles.Any(p=>!RequiredSources.Roles.Contains(p.Key)||p.Value==null))throw new InvalidDataException("Некорректный состав разделов исходных моделей.");
   if(s.SummaryPlans==null||s.SummaryPlans.Any(p=>String.IsNullOrWhiteSpace(p.Key)||String.IsNullOrWhiteSpace(p.Value)))throw new InvalidDataException("Некорректное назначение сводных планов.");
   if(s.ExclusionReasonsHistory==null||s.ExclusionReasonsHistory.Any(r=>String.IsNullOrWhiteSpace(r)||r.Length>2000))throw new InvalidDataException("Некорректная история причин исключений.");

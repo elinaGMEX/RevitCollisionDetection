@@ -24,7 +24,7 @@ public static class UxResults {
   return "Сравнение с предыдущим запуском в окне: новых подтверждённых пар "+added+", сохранилось "+kept+". "+summary+". Исчезновение строки само по себе не означает исправление.";
  }
  public static CheckReport ExportView(CheckReport original,IEnumerable<PresentedCollision> selected,string scope){
-  var copy=Json.Read<CheckReport>(Json.Write(original));var keys=new HashSet<string>(selected.Select(r=>PairKey(r.Issue)));
+  var numbered=CollisionPresentation.Rows(original,"Все");var copy=Json.Read<CheckReport>(Json.Write(original));copy.CollisionNumbers=numbered.ToDictionary(r=>CollisionPresentation.PairKey(r.Issue),r=>r.Issue.Number);var keys=new HashSet<string>(selected.Select(r=>PairKey(r.Issue)));
   copy.RunId=Guid.NewGuid().ToString("N");copy.DisplayScope=scope+". Сводка, исходные данные и полнота ниже относятся ко всей проверке; список пар отфильтрован.";
   copy.Remaining.RemoveAll(i=>!keys.Contains(PairKey(i)));copy.Unverified.RemoveAll(i=>!keys.Contains(PairKey(i)));copy.Touches.RemoveAll(i=>!keys.Contains(PairKey(i)));copy.Resolved.RemoveAll(i=>!keys.Contains(PairKey(i)));copy.ResolvedKeys=copy.Resolved.Select(i=>i.Key).ToList();
   return copy;

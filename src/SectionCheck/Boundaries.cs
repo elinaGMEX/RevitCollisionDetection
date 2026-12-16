@@ -11,8 +11,8 @@ internal static class Boundaries {
   if(manual.Count>1) throw new InvalidOperationException("Несколько контуров секции в конфигурации.");
   if(manual.Count==1) {
    var s=manual[0]; if(s.PolygonMm==null||s.PolygonMm.Length<3||s.MaxZMm<=s.MinZMm) throw new InvalidOperationException("Некорректный контур секции.");
-   var pts=s.PolygonMm.Select(p=>new XYZ(p[0]/304.8,p[1]/304.8,s.MinZMm/304.8)).ToList();
-   return Make(pts,s.MaxZMm/304.8-s.MinZMm/304.8,true,"Подтверждённый контур из конфигурации");
+   var height=FloorHeights.ClipManual(s.MinZMm,s.MaxZMm,floor);var pts=s.PolygonMm.Select(p=>new XYZ(p[0]/304.8,p[1]/304.8,height[0]/304.8)).ToList();
+   return Make(pts,(height[1]-height[0])/304.8,true,"Подтверждённый контур из конфигурации; высота выбранного этажа");
   }
   if(!floor.MaxZMm.HasValue)throw new InvalidOperationException("Не определена верхняя граница этажа «"+floor.Name+"». Задайте контур и верхнюю отметку этажа в конфигурации.");
   double z0=floor.MinZMm/304.8,z1=floor.MaxZMm.Value/304.8;

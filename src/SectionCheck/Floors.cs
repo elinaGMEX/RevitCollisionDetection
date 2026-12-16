@@ -18,7 +18,7 @@ internal static class Floors {
   foreach(var level in levels){bool basement=Regex.IsMatch(level.Name,settings.BasementPlanPattern,RegexOptions.IgnoreCase);var story=level.get_Parameter(BuiltInParameter.LEVEL_IS_BUILDING_STORY);if(!basement&&!planLevels.Contains(level.Id.IntegerValue)&&(story==null||story.AsInteger()!=1))continue;
    if(!basement&&Regex.IsMatch(level.Name,@"кровл|roof|плита.*покрыт",RegexOptions.IgnoreCase))continue;
    var upper=levels.FirstOrDefault(l=>l.ProjectElevation>level.ProjectElevation+0.1/304.8&&IsFloorBoundary(l,planLevels,settings));
-   result.Add(new FloorChoice{Key=level.UniqueId,Name=level.Name,MinZMm=level.ProjectElevation*304.8,MaxZMm=upper==null?(double?)null:upper.ProjectElevation*304.8,IsBasement=basement});
+   result.Add(new FloorChoice{Key=level.UniqueId,Name=level.Name,MinZMm=level.ProjectElevation*304.8,MaxZMm=FloorHeights.Upper(level.ProjectElevation*304.8,upper==null?(double?)null:upper.ProjectElevation*304.8,basement,settings.BasementCeilingOffsetMm),IsBasement=basement});
   }return result;
  }
  static bool IsFloorBoundary(Level level,HashSet<int> planLevels,Settings settings){var p=level.get_Parameter(BuiltInParameter.LEVEL_IS_BUILDING_STORY);return Regex.IsMatch(level.Name,settings.BasementPlanPattern+@"|этаж|floor|кровл|roof",RegexOptions.IgnoreCase)||(p!=null&&p.AsInteger()==1)||planLevels.Contains(level.Id.IntegerValue)&&!Regex.IsMatch(level.Name,@"технич|technical|маркер|marker|вспомог|reference",RegexOptions.IgnoreCase);}

@@ -1,0 +1,82 @@
+{
+  "AllBehaviorAssertionsPassed": true,
+  "Checks": [
+    {
+      "Name": "Dedicated test process has no working model",
+      "Pass": true
+    },
+    {
+      "Name": "Legacy exclusions move into Revit DataStorage",
+      "Pass": true
+    },
+    {
+      "Name": "Exactly one shared storage element exists",
+      "Pass": true
+    },
+    {
+      "Name": "Fresh colleague with empty local settings reads saved project exclusions",
+      "Pass": true
+    },
+    {
+      "Name": "Author survives native save and reopen",
+      "Pass": true
+    },
+    {
+      "Name": "Excluded collision is absent for the colleague",
+      "Pass": true
+    },
+    {
+      "Name": "Calculation and list agree on the shared excluded pair",
+      "Pass": true
+    },
+    {
+      "Name": "Returning a pair is stored as a shared decision",
+      "Pass": true
+    },
+    {
+      "Name": "Stale writer cannot overwrite a newer shared decision",
+      "Pass": true
+    },
+    {
+      "Name": "Outer rollback cannot leave a partial exclusion change",
+      "Pass": true
+    },
+    {
+      "Name": "Old local records do not resurrect a colleague's returned pair after reopen",
+      "Pass": true
+    },
+    {
+      "Name": "Only the remaining active exclusion is shared",
+      "Pass": true
+    },
+    {
+      "Name": "Returned pair is visible in calculation again",
+      "Pass": true
+    },
+    {
+      "Name": "Reading shared exclusions does not modify the model",
+      "Pass": true
+    },
+    {
+      "Name": "Ambiguous duplicate storage is rejected instead of silently losing decisions",
+      "Pass": true
+    },
+    {
+      "Name": "Second local model with empty settings receives exclusions through Synchronize with Central",
+      "Pass": true
+    },
+    {
+      "Name": "Colleague collision list suppresses the synchronized pair",
+      "Pass": true
+    },
+    {
+      "Name": "Returning a pair synchronizes back to the first local model and stale settings cannot resurrect it",
+      "Pass": true
+    }
+  ],
+  "WorksharedSynchronizationTested": true,
+  "SeparateWindowsUsersTested": false,
+  "HarnessCompleted": false,
+  "HarnessCleanupError": "Autodesk.Revit.Exceptions.InvalidOperationException: The active document may not be closed from the API.\r\n   в Autodesk.Revit.DB.Document.Close(Boolean saveModified)\r\n   в ProjectExclusionNativeAudit.Driver.Run(Object sender, IdlingEventArgs args)",
+  "CleanupGuardCorrectedInSource": true
+}

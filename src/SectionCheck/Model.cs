@@ -27,6 +27,7 @@ public class Settings {
  public double MountingAxisToleranceMm=0.5;
  public List<MountingOverride> StandardMountings=new List<MountingOverride>();
  public string BasementPlanPattern=@"подвал|basement";
+ public double BasementCeilingOffsetMm=300;
  public string BasementSummaryPlanPattern=PlanSelection.SummaryPattern;
  public Dictionary<string,string> SummaryPlans=new Dictionary<string,string>();
  public string BasementSummaryPlanName=null;
@@ -64,7 +65,7 @@ public static class Json {
  public static string Write(object value) { return new JavaScriptSerializer{MaxJsonLength=int.MaxValue,RecursionLimit=300}.Serialize(value); }
  public static T Read<T>(string text) { return new JavaScriptSerializer{MaxJsonLength=int.MaxValue,RecursionLimit=300}.Deserialize<T>(text); }
 }
-public class Issue { public double[][] IntersectionPointsMm;public string[] IntersectionKinds;public string Group, Kind, Reason, TechnicalReason, Key, LevelKey; public string WorkflowStatus,Assignee,Comment,NoteUpdatedUtc;public string[] Floors,Sections;public ElementInfo A,B; public double[] PointMm; public double? DepthMm,ClearanceUpperMm,RequiredClearanceMm; public string Responsible; }
+public class Issue { public int Number;public double[][] IntersectionPointsMm;public string[] IntersectionKinds;public string Group, Kind, Reason, TechnicalReason, Key, LevelKey; public string WorkflowStatus,Assignee,Comment,NoteUpdatedUtc;public string[] Floors,Sections;public ElementInfo A,B; public double[] PointMm; public double? DepthMm,ClearanceUpperMm,RequiredClearanceMm; public string Responsible; }
 public class ElementInfo {
  public string Key, UniqueId, Model, File, InstancePath, Name, System, Group, GeometrySource;
  public int Id; public bool HasBody;
@@ -73,6 +74,7 @@ public class ElementInfo {
 public class LinkInfo { public string Model,Path,Name,Status,ReferenceType,FilePath; public bool RequiredForHost;public double[] Transform; }
 public class Summary { public string Group,Result; public int Found,Fixed,Remaining,Unverified,Excluded; }
 public class CheckReport {
+ public Dictionary<string,int> CollisionNumbers=new Dictionary<string,int>();
  public string DisplayScope;public string EngineVersion=typeof(Engine).Assembly.GetName().Version.ToString(3), RunId=Guid.NewGuid().ToString("N"), Section, Model, StartedUtc, FinishedUtc, Status;
  public string EngineBuild=RuntimeEntry.Probe(),EngineModule=typeof(Engine).Assembly.ManifestModule.ModuleVersionId.ToString();public List<ModelComparisonRule> ModelComparisons=new List<ModelComparisonRule>();
  public List<string> SelectedSections=new List<string>();public List<CheckReport> SectionReports=new List<CheckReport>();
