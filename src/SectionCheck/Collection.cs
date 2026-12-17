@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
@@ -57,7 +57,14 @@ internal static class Collection {
  }
  static bool Unsupported(Element e){var category=(BuiltInCategory)e.Category.Id.IntegerValue;return new[]{BuiltInCategory.OST_MechanicalEquipment,BuiltInCategory.OST_ElectricalEquipment,BuiltInCategory.OST_PlumbingFixtures,BuiltInCategory.OST_DuctTerminal,BuiltInCategory.OST_Conduit,BuiltInCategory.OST_ConduitFitting,BuiltInCategory.OST_ElectricalFixtures,BuiltInCategory.OST_CommunicationDevices,BuiltInCategory.OST_FireAlarmDevices,BuiltInCategory.OST_DataDevices,BuiltInCategory.OST_SecurityDevices}.Contains(category);}
  static void Bounds(IEnumerable<XYZ> points,out XYZ min,out XYZ max){var p=points.ToList();min=new XYZ(p.Min(v=>v.X),p.Min(v=>v.Y),p.Min(v=>v.Z));max=new XYZ(p.Max(v=>v.X),p.Max(v=>v.Y),p.Max(v=>v.Z));}
- static ElementInfo Info(Element e,Context c,string group,string system){return new ElementInfo{Key=Identity.Key(c.Doc,c.Path,e),UniqueId=e.UniqueId,Id=e.Id.IntegerValue,Model=Identity.Model(c.Doc),File=String.IsNullOrEmpty(c.Doc.PathName)?c.Doc.Title:c.Doc.PathName,InstancePath=c.Path,Name=e.Name,Group=group,System=system};}
+ static double? PipeDiameter(Element e){
+  if(!(e is Pipe)&&!(e is FlexPipe))return null;
+  var parameter=e.get_Parameter(BuiltInParameter.RBS_PIPE_DIAMETER_PARAM);
+  if(parameter==null||!parameter.HasValue||parameter.StorageType!=StorageType.Double)return null;
+  double mm=parameter.AsDouble()*304.8;
+  return mm>0&&!Double.IsNaN(mm)&&!Double.IsInfinity(mm)?(double?)mm:null;
+ }
+ static ElementInfo Info(Element e,Context c,string group,string system){return new ElementInfo{Key=Identity.Key(c.Doc,c.Path,e),UniqueId=e.UniqueId,Id=e.Id.IntegerValue,Model=Identity.Model(c.Doc),File=String.IsNullOrEmpty(c.Doc.PathName)?c.Doc.Title:c.Doc.PathName,InstancePath=c.Path,Name=e.Name,Group=group,System=system,PipeDiameterMm=PipeDiameter(e)};}
  static string Group(Element e,out string system) {
   int cat=e.Category.Id.IntegerValue;system="";var insulation=e as InsulationLiningBase;if(insulation!=null){var host=e.Document.GetElement(insulation.HostElementId);return host==null?Groups.Unknown:Group(host,out system);}
   var nested=e as FamilyInstance;if(nested!=null&&nested.SuperComponent!=null){int ownPorts=Geometry.Connectors(e).Count(Geometry.Physical);if(ownPorts==0){var owner=AssemblyMembership.Root(e);if(owner.Id!=e.Id){var ownerPorts=Geometry.Connectors(owner).Where(Geometry.Physical).ToList();var ownerNames=new HashSet<string>();var ownerGroups=DirectGroups(owner,ownerNames);var inherited=AssemblyMembership.PipingGroup(ownPorts,ownerPorts.Select(p=>p.Domain),ownerGroups);if(inherited!=null){system=String.Join("; ",ownerNames);return inherited;}}}}

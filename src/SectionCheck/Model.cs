@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -69,6 +69,7 @@ public class Issue { public int Number;public double[][] IntersectionPointsMm;pu
 public class ElementInfo {
  public string Key, UniqueId, Model, File, InstancePath, Name, System, Group, GeometrySource;
  public int Id; public bool HasBody;
+ public double? PipeDiameterMm;
  public double[] MinMm,MaxMm;
 }
 public class LinkInfo { public string Model,Path,Name,Status,ReferenceType,FilePath; public bool RequiredForHost;public double[] Transform; }

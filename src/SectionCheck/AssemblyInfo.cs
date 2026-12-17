@@ -1,7 +1,7 @@
-using System.Reflection;
+﻿using System.Reflection;
 [assembly: AssemblyTitle("Координация инженерных сетей — Revit 2023")]
 [assembly: AssemblyDescription("Автономная проверка пересечений инженерных сетей на выбранном этаже или всех этажах строительной секции")]
-[assembly: AssemblyVersion("0.1.26.0")]
-[assembly: AssemblyFileVersion("0.1.26.0")]
+[assembly: AssemblyVersion("0.1.27.0")]
+[assembly: AssemblyFileVersion("0.1.27.0")]
 [assembly: AssemblyCompany("GMEX")]
 [assembly: AssemblyCopyright("GMEX")]
