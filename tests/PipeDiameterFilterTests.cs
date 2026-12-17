@@ -12,13 +12,20 @@ class PipeDiameterFilterTests {
    var pipe=new ElementInfo{Name=maker+" "+label,System=system,PipeDiameterMm=diameter};
    var other=new ElementInfo{Name="Стена"};
    var issue=new Issue{A=swap?other:pipe,B=swap?pipe:other};
-   Check(PipeDiameterFilter.Matches(issue,true)==(diameter>=50),maker+" "+label+" "+system+" "+diameter);
-   Check(PipeDiameterFilter.Matches(issue,false),"Disabled");
+   Check(PipeDiameterFilter.Matches(issue,50)==(diameter>=50),maker+" "+label+" "+system+" "+diameter);
+   Check(PipeDiameterFilter.Matches(issue,null),"Disabled");
   }
-  Check(!PipeDiameterFilter.Matches(new Issue{A=new ElementInfo{PipeDiameterMm=50},B=new ElementInfo{PipeDiameterMm=40}},true),"DN50 versus DN40 hidden");
-  Check(PipeDiameterFilter.Matches(new Issue{A=new ElementInfo{PipeDiameterMm=50},B=new ElementInfo{PipeDiameterMm=50}},true),"DN50 versus DN50 visible");
-  Check(PipeDiameterFilter.Matches(new Issue{A=new ElementInfo{Name="DN50"},B=null},true),"Unknown diameter preserved");
-  Check(PipeDiameterFilter.Matches(new Issue{A=new ElementInfo{Name="Стена"},B=new ElementInfo{Name="Воздуховод"}},true),"Other elements preserved");
+  Check(!PipeDiameterFilter.Matches(new Issue{A=new ElementInfo{PipeDiameterMm=50},B=new ElementInfo{PipeDiameterMm=40}},50),"DN50 versus DN40 hidden");
+  Check(PipeDiameterFilter.Matches(new Issue{A=new ElementInfo{PipeDiameterMm=50},B=new ElementInfo{PipeDiameterMm=50}},50),"DN50 versus DN50 visible");
+  Check(PipeDiameterFilter.Matches(new Issue{A=new ElementInfo{Name="DN50"},B=null},50),"Unknown diameter preserved");
+  Check(PipeDiameterFilter.Matches(new Issue{A=new ElementInfo{Name="Стена"},B=new ElementInfo{Name="Воздуховод"}},50),"Other elements preserved");
+  foreach(int selected in PipeDiameterFilter.Diameters){
+   var fitting=new ElementInfo{Name="Переход",PipeConnectorDiametersMm=new[]{(double)selected,1200.0}};
+   Check(PipeDiameterFilter.Matches(new Issue{A=fitting},selected),"Fitting selected diameter");
+   Check(PipeDiameterFilter.Matches(new Issue{B=fitting},selected),"Fitting second side");
+   Check(!PipeDiameterFilter.Matches(new Issue{A=fitting},1201),"Fitting below threshold");
+   Check(PipeDiameterFilter.Matches(new Issue{A=fitting},null),"Disabled fitting filter");
+  }
   Console.WriteLine("PASS: "+checks+" checks");
  }
 }

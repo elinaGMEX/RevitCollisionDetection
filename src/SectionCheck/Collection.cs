@@ -64,7 +64,12 @@ internal static class Collection {
   double mm=parameter.AsDouble()*304.8;
   return mm>0&&!Double.IsNaN(mm)&&!Double.IsInfinity(mm)?(double?)mm:null;
  }
- static ElementInfo Info(Element e,Context c,string group,string system){return new ElementInfo{Key=Identity.Key(c.Doc,c.Path,e),UniqueId=e.UniqueId,Id=e.Id.IntegerValue,Model=Identity.Model(c.Doc),File=String.IsNullOrEmpty(c.Doc.PathName)?c.Doc.Title:c.Doc.PathName,InstancePath=c.Path,Name=e.Name,Group=group,System=system,PipeDiameterMm=PipeDiameter(e)};}
+ static double[] PipeConnectorDiameters(Element e){
+  if(e.Category==null||e.Category.Id.IntegerValue!=(int)BuiltInCategory.OST_PipeFitting)return null;
+  try{return Geometry.Connectors(e).Where(c=>Geometry.Physical(c)&&c.Domain==Domain.DomainPiping&&c.Shape==ConnectorProfileType.Round).Select(c=>c.Radius*2*304.8).Where(d=>d>0&&!Double.IsNaN(d)&&!Double.IsInfinity(d)).Distinct().ToArray();}
+  catch{return null;}
+ }
+ static ElementInfo Info(Element e,Context c,string group,string system){return new ElementInfo{Key=Identity.Key(c.Doc,c.Path,e),UniqueId=e.UniqueId,Id=e.Id.IntegerValue,Model=Identity.Model(c.Doc),File=String.IsNullOrEmpty(c.Doc.PathName)?c.Doc.Title:c.Doc.PathName,InstancePath=c.Path,Name=e.Name,Group=group,System=system,PipeDiameterMm=PipeDiameter(e),PipeConnectorDiametersMm=PipeConnectorDiameters(e)};}
  static string Group(Element e,out string system) {
   int cat=e.Category.Id.IntegerValue;system="";var insulation=e as InsulationLiningBase;if(insulation!=null){var host=e.Document.GetElement(insulation.HostElementId);return host==null?Groups.Unknown:Group(host,out system);}
   var nested=e as FamilyInstance;if(nested!=null&&nested.SuperComponent!=null){int ownPorts=Geometry.Connectors(e).Count(Geometry.Physical);if(ownPorts==0){var owner=AssemblyMembership.Root(e);if(owner.Id!=e.Id){var ownerPorts=Geometry.Connectors(owner).Where(Geometry.Physical).ToList();var ownerNames=new HashSet<string>();var ownerGroups=DirectGroups(owner,ownerNames);var inherited=AssemblyMembership.PipingGroup(ownPorts,ownerPorts.Select(p=>p.Domain),ownerGroups);if(inherited!=null){system=String.Join("; ",ownerNames);return inherited;}}}}

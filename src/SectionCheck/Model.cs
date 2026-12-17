@@ -70,6 +70,7 @@ public class ElementInfo {
  public string Key, UniqueId, Model, File, InstancePath, Name, System, Group, GeometrySource;
  public int Id; public bool HasBody;
  public double? PipeDiameterMm;
+ public double[] PipeConnectorDiametersMm;
  public double[] MinMm,MaxMm;
 }
 public class LinkInfo { public string Model,Path,Name,Status,ReferenceType,FilePath; public bool RequiredForHost;public double[] Transform; }
