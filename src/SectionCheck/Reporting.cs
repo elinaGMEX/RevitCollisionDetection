@@ -33,7 +33,7 @@ public static class Reporting {
   foreach(var l in r.Links)s.Append("<tr><td>"+E(l.Name)+"<details><summary>Путь и технические данные</summary>"+E(l.FilePath)+"<br>"+E(l.Path)+"</details></td><td>"+E(l.ReferenceType)+"</td><td>"+E(l.Status)+"</td></tr>");s.Append("</table>");
   s.Append("<h2>Полнота сбора</h2><p>Элементов: "+r.Inventory.Count+"; кандидатов пар: "+r.CandidatePairs+"; проверено пар: "+r.TestedPairs+"; зон соединения: "+r.ConnectionZones+"; штатных сборочных пар: "+r.StandardPairs.Count+"; пользовательских исключений: "+r.Excluded+".</p><table><tr><th>Файл / экземпляр</th><th>Группа</th><th>Количество</th></tr>");
   foreach(var g in r.Inventory.GroupBy(x=>new{x.File,x.InstancePath,x.Group}))s.Append("<tr><td>"+E(g.Key.File)+" / "+E(g.Key.InstancePath)+"</td><td>"+E(g.Key.Group)+"</td><td>"+g.Count()+"</td></tr>");s.Append("</table><p>Изменений инженерных сетей, отверстий и связанных моделей не выполнялось. Сохранение/синхронизация Revit не выполнялись. Полный реестр элементов и технические данные находятся в JSON рядом с отчётом.</p></html>");
-  s.Replace("</p></html>","</p></details></html>");string path=Path.Combine(folder,name+".html");StateStore.Write(path,s.ToString());return path;
+  s.Replace("</p></html>","</p></details></html>");string path=Path.Combine(folder,name+".html");StateStore.Write(path,s.ToString());try{ReportRetention.Cleanup(folder,200,30,r.RunId);}catch(Exception ex){DiagnosticLog.Record("Report retention",ex);}return path;
  }
  static void CategoryTables(StringBuilder s,CheckReport r){var rows=CollisionPresentation.Rows(r,"Все");for(int index=0;index<IssueCategories.Names.Length;index++){
   var visible=rows.Where(row=>IssueCategories.Index(row.Issue)==index).ToList();

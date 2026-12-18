@@ -16,6 +16,7 @@ New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
 $id=Split-Path $folder -Leaf
 $archive=Join-Path $OutputRoot ($id+'.zip')
 Copy-Item -LiteralPath ($folder+'.zip') -Destination $archive
+& (Join-Path $PSScriptRoot 'Test-UpdateInstaller.ps1') -Archive $archive | Out-Host
 $setup=Join-Path $OutputRoot ($id+'-Setup.exe')
 & (Join-Path $PSScriptRoot 'Build-UpdateSetup.ps1') -Archive $archive -OutputPath $setup | Out-Host
 $metadata=[ordered]@{Channel=$Mode;Id=$id;SourceFingerprint=$sourceFingerprint;ArchiveSha256=(Get-FileHash -LiteralPath $archive).Hash;SetupSha256=(Get-FileHash -LiteralPath $setup).Hash;NativeAcceptanceSha256=if($NativeAcceptanceFile){(Get-FileHash -LiteralPath $NativeAcceptanceFile).Hash}else{$null}}

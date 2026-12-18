@@ -10,7 +10,16 @@ class PersistenceAndWindowTests {
  static int checks;static void Check(bool pass,string name){checks++;if(!pass)throw new Exception(name);}
  static Issue Pair(){return new Issue{Key=Identity.Pair("model|host|element-a","link-model|host/link-uid|element-b"),A=new ElementInfo{Key="model|host|element-a"},B=new ElementInfo{Key="link-model|host/link-uid|element-b"},Sections=new[]{"11"},Group="Водопровод — Канализация"};}
  static CheckReport Report(string context){var r=new CheckReport{Model="host-model",Section="11",SourceContext=context};r.Remaining.Add(Pair());return r;}
- static void Main(string[] args){AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{string path=Path.Combine(args[0],new AssemblyName(e.Name).Name+".dll");return File.Exists(path)?Assembly.LoadFrom(path):null;};Run(args);}
+ static void ProgressThread(){
+  var type=typeof(Settings).Assembly.GetType("SectionCheck.CheckProgress");
+  var progress=Activator.CreateInstance(type,BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic,null,new object[]{new Rectangle(0,0,1280,720)},null);
+  try{var worker=(System.Threading.Thread)type.GetField("thread",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(progress);
+   Check(worker.ManagedThreadId!=System.Threading.Thread.CurrentThread.ManagedThreadId&&worker.GetApartmentState()==System.Threading.ApartmentState.STA,"Progress owns an independent STA message loop");
+   var form=(System.Windows.Forms.Form)type.GetField("form",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(progress);
+   form.Invoke(new Action(()=>form.Controls.OfType<System.Windows.Forms.Button>().Single().PerformClick()));
+   Check((bool)type.GetProperty("Cancelled").GetValue(progress,null),"Progress cancellation crosses thread boundary");
+  }finally{((IDisposable)progress).Dispose();}
+ } static void Main(string[] args){AppDomain.CurrentDomain.AssemblyResolve+=(s,e)=>{string path=Path.Combine(args[0],new AssemblyName(e.Name).Name+".dll");return File.Exists(path)?Assembly.LoadFrom(path):null;};ProgressThread();Run(args);}
  static void Run(string[] args){
   if(args.Length==3){var settings=Settings.Load(args[2]);var report=Report("different-session-local-file-and-links");Check(UxExclusions.Rows(report,settings.Exclusions).Count==0,"Fresh process restores exclusion after context change");Check(settings.Exclusions.Single().Reason=="Согласовано","Fresh process retains reason");Console.WriteLine("CHILD PASS");return;}
   string folder=Path.Combine(args[1],Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);string file=Path.Combine(folder,"settings.json");var settingsBefore=new Settings();UxExclusions.Add(settingsBefore,Report("original-session"),Pair(),"Согласовано");StateStore.SaveSettings(file,settingsBefore);

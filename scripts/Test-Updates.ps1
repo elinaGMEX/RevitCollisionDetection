@@ -15,7 +15,7 @@ foreach($index in 1..11){
  if($LASTEXITCODE -ne 0){throw 'Fixture compilation failed'}
 }
 $runner=Join-Path $folder 'UpdateLifecycleTests.exe'
-& $compiler /nologo /target:exe ('/out:'+$runner) /reference:System.Core.dll /reference:System.Web.Extensions.dll (Join-Path $repo 'src\SectionCheck.Loader\UpdateCore.cs') (Join-Path $repo 'tests\UpdateLifecycleTests.cs')
+& $compiler /nologo /target:exe /define:UPDATE_TESTS ('/out:'+$runner) /reference:System.Core.dll /reference:System.Web.Extensions.dll (Join-Path $repo 'src\SectionCheck.Loader\UpdateCore.cs') (Join-Path $repo 'tests\UpdateLifecycleTests.cs')
 if($LASTEXITCODE -ne 0){throw 'Update tests compilation failed'}
 & $runner $feed (Join-Path $folder 'installed')
 if($LASTEXITCODE -ne 0){throw 'Update tests failed'}

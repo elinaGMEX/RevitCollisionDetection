@@ -25,7 +25,7 @@ internal static class WindowLayout {
   readonly Form form;readonly Size minimum;readonly string path,key;Size preferred,dragStart;string profile,dragProfile;bool pending,adjusting,dragging,clamped,disposed,useOwner;
   public Placement(Form value,Size defaultSize,Size min,string file){
    form=value;minimum=min;path=file;key=form.GetType().Name=="Form"?form.Text:form.GetType().Name;preferred=defaultSize;
-   try{if(!String.IsNullOrEmpty(path)&&File.Exists(path)){var data=Json.Read<WindowLayoutData>(File.ReadAllText(path));WindowLayoutEntry entry;if(data.Windows!=null&&data.Windows.TryGetValue(key,out entry)&&entry!=null&&entry.Width>=Math.Max(300,min.Width)&&entry.Height>=Math.Max(200,min.Height)&&entry.Width<=4096&&entry.Height<=4096)preferred=new Size(entry.Width,entry.Height);}}catch{}
+   try{if(!String.IsNullOrEmpty(path)&&File.Exists(path)){var data=Json.Read<WindowLayoutData>(File.ReadAllText(path));WindowLayoutEntry entry;if(data.Windows!=null&&data.Windows.TryGetValue(key,out entry)&&entry!=null&&entry.Width>=Math.Max(300,min.Width)&&entry.Height>=Math.Max(200,min.Height)&&entry.Width<=4096&&entry.Height<=4096)preferred=new Size(entry.Width,entry.Height);}}catch(Exception fallbackError){DiagnosticLog.Record("WindowLayout fallback",fallbackError);}
    form.Shown+=(s,e)=>Schedule(true);form.DpiChanged+=(s,e)=>Schedule(false);form.LocationChanged+=(s,e)=>{if(form.Visible&&!adjusting&&Profile(Screen.FromControl(form))!=profile)Schedule(false);};
    form.SizeChanged+=(s,e)=>{if(form.Visible&&!adjusting&&form.WindowState==FormWindowState.Normal&&!Screen.FromControl(form).WorkingArea.Contains(form.Bounds))Schedule(false);};
    form.ResizeBegin+=(s,e)=>{dragging=true;clamped=false;dragStart=form.Size;dragProfile=Profile(Screen.FromControl(form));};
@@ -40,7 +40,7 @@ internal static class WindowLayout {
    if(adjusting||form.WindowState!=FormWindowState.Normal)return;var screen=followOwner?(form.Owner!=null?Screen.FromControl(form.Owner):ownerHandle!=IntPtr.Zero?Screen.FromHandle(ownerHandle):Screen.FromControl(form)):Screen.FromControl(form);var area=screen.WorkingArea;float scale=Factor();var bounds=WindowGeometry.Fit(preferred,area,scale,form.Location,followOwner||!area.IntersectsWith(form.Bounds));
    adjusting=true;try{form.MinimumSize=new Size(Math.Min((int)Math.Round(minimum.Width*scale),bounds.Width),Math.Min((int)Math.Round(minimum.Height*scale),bounds.Height));if(form.Bounds!=bounds){if(dragging)clamped=true;form.Bounds=bounds;}profile=Profile(screen);}finally{adjusting=false;}
   }
-  void Save(){if(String.IsNullOrEmpty(path))return;try{string fingerprint=StateStore.Fingerprint(path);var data=File.Exists(path)?Json.Read<WindowLayoutData>(File.ReadAllText(path)):new WindowLayoutData();if(data.Windows==null)data.Windows=new Dictionary<string,WindowLayoutEntry>();data.Windows[key]=new WindowLayoutEntry{Width=preferred.Width,Height=preferred.Height};StateStore.Write(path,Json.Write(data),fingerprint,true);}catch{} }
+  void Save(){if(String.IsNullOrEmpty(path))return;try{string fingerprint=StateStore.Fingerprint(path);var data=File.Exists(path)?Json.Read<WindowLayoutData>(File.ReadAllText(path)):new WindowLayoutData();if(data.Windows==null)data.Windows=new Dictionary<string,WindowLayoutEntry>();data.Windows[key]=new WindowLayoutEntry{Width=preferred.Width,Height=preferred.Height};StateStore.Write(path,Json.Write(data),fingerprint,true);}catch(Exception fallbackError){DiagnosticLog.Record("WindowLayout fallback",fallbackError);} }
  }
 }
 }

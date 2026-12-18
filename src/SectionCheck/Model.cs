@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -42,18 +42,13 @@ public class Settings {
  public static Settings Load(string path) {
   if(!File.Exists(path)) throw new FileNotFoundException("Не найден конфигурационный файл",path);
   var bytes=File.ReadAllBytes(path);var s=Json.Read<Settings>(System.Text.Encoding.UTF8.GetString(bytes).TrimStart('\uFEFF'));
+  if(s==null)throw new InvalidDataException("Конфигурация пуста.");
+  if(s.ZoneFamilies!=null)s.ZoneFamilies.RemoveAll(r=>r!=null&&(r.Group==Groups.DoorZone||r.Group==Groups.ServiceZone));
   s.EnabledPairs=null; // 0.1.13: all supported pairs; legacy UI selection is no longer a feature.
   if(s.BasementSummaryPlanPattern==@"сводн|общий|общего|summary|overall|coordination")s.BasementSummaryPlanPattern=PlanSelection.SummaryPattern;
   Validation.Settings(s);s.LoadedFingerprint=StateStore.BytesFingerprint(bytes);
-  s.ZoneFamilies.RemoveAll(r=>r.Group==Groups.DoorZone||r.Group==Groups.ServiceZone);if(s.EnabledPairs!=null)s.EnabledPairs.RemoveAll(p=>p.Split(new[]{" — "},StringSplitOptions.None).Any(g=>g==Groups.DoorZone||g==Groups.ServiceZone));
+
   s.RequiredGroups=s.RequiredGroups.Select(Groups.Normalize).Concat(new[]{Groups.Heating}).Distinct().ToArray();
-  if(s.GridAgreementToleranceMm<=0||String.IsNullOrWhiteSpace(s.SectionGridNamePattern))throw new InvalidDataException("Некорректные настройки секционных осей.");
-  if(s.SchemaVersion!=1 || s.VolumeToleranceMm3<=0 || s.ContactToleranceMm<0 || s.ConnectionZoneLengthMm<0 || s.MountingAxisToleranceMm<0 || s.VisualizationZoomHalfSizeMm<=0) throw new InvalidDataException("Недопустимые численные настройки проверки.");
-  if(s.EnabledPairs!=null&&s.EnabledPairs.Any(p=>!SystemPairs.All.Contains(p)))throw new InvalidDataException("В настройках указана неизвестная пара систем.");
-  if(s.LocalJointMaxHops<1||s.LocalJointMaxHops>8||s.LocalJointMaxDiameters<=0||s.LocalJointMaxDiameters>4)throw new InvalidDataException("Некорректные ограничения локальных соединений.");
-  if(s.MinimumClearanceMm<0||s.MinimumClearanceMm>5000||Double.IsNaN(s.MinimumClearanceMm)||Double.IsInfinity(s.MinimumClearanceMm))throw new InvalidDataException("Недопустимый минимальный зазор.");
-  if(s.ZoneFamilies.Any(r=>String.IsNullOrWhiteSpace(r.Family)||!ZoneVolumes.Names.Contains(r.Group)))throw new InvalidDataException("Некорректное назначение семейства свободной зоны.");
-  if(s.CollisionNotes.Any(n=>!SectionCheck.CollisionNotes.Statuses.Contains(n.Status)))throw new InvalidDataException("Неизвестный рабочий статус коллизии.");
   return s;
  }
 }
@@ -95,7 +90,7 @@ public class CheckReport {
  public List<Issue> Resolved=new List<Issue>();
  public List<Issue> RecheckPending=new List<Issue>();
  public List<string> StandardPairs=new List<string>();
- public List<string> NativeClearedPairs=new List<string>();
+
  public List<string> CollectionNotes=new List<string>();
  public int CandidatePairs, TestedPairs, ConnectionZones, Excluded;
  public string CoordinateSystem="Внутренние координаты основной модели; мм";
@@ -109,7 +104,16 @@ internal class Node {
  public HashSet<string> MountedOn=new HashSet<string>();
 }
 public static class Identity {
- public static string Model(Document d) { return d.ProjectInformation.UniqueId; }
+ public static string LegacyModel(Document d){return d.ProjectInformation.UniqueId;}
+ static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Document,UnsavedIdentity> unsaved=new System.Runtime.CompilerServices.ConditionalWeakTable<Document,UnsavedIdentity>();
+ sealed class UnsavedIdentity{public readonly string Value=Guid.NewGuid().ToString("N");}
+ public static string ModelKey(string projectId,string location){return projectId+"@"+StateStore.BytesFingerprint(System.Text.Encoding.UTF8.GetBytes(location.Replace('/',(char)92).Trim().ToUpperInvariant()));}
+ public static string Model(Document d){
+  string location=d.PathName;
+  if(d.IsWorkshared){var central=d.GetWorksharingCentralModelPath();if(central!=null)location=ModelPathUtils.ConvertModelPathToUserVisiblePath(central);}
+  if(String.IsNullOrWhiteSpace(location))location="unsaved:"+unsaved.GetValue(d,ignored=>new UnsavedIdentity()).Value;
+  return ModelKey(LegacyModel(d),location);
+ }
  public static string Key(Document d,string path,Element e) { return Model(d)+"|"+path+"|"+e.UniqueId; }
  public static string Pair(string a,string b) { return String.CompareOrdinal(a,b)<0?a+" <> "+b:b+" <> "+a; }
 }

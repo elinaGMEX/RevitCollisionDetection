@@ -64,7 +64,7 @@ internal static class StandardAssemblies {
   for(int i=0;i<round.Count;i++)for(int j=i+1;j<round.Count;j++) {
    if(round[i].Origin.DistanceTo(round[j].Origin)<=pipe.Document.Application.ShortCurveTolerance)continue;
    var a=line.Project(round[i].Origin);var b=line.Project(round[j].Origin);
-   if(a!=null&&b!=null&&a.Distance<=tol&&b.Distance<=tol&&a.Parameter>=0&&a.Parameter<=line.Length&&b.Parameter>=0&&b.Parameter<=line.Length)return true;
+   if(a!=null&&b!=null&&a.Distance<=tol&&b.Distance<=tol&&a.Parameter>=line.GetEndParameter(0)&&a.Parameter<=line.GetEndParameter(1)&&b.Parameter>=line.GetEndParameter(0)&&b.Parameter<=line.GetEndParameter(1))return true;
   }
   return false;
  }

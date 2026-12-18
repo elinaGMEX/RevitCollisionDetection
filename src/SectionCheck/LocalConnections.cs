@@ -13,25 +13,8 @@ internal sealed class LocalConnections {
  public LocalConnections(Settings value){settings=value;}
  // Physical neighbours and the branches of one fitting form an intentional
  // assembly interface. A system name or an arbitrary graph path is not proof.
- public bool IsAssemblyPair(Node a,Node b){
-  if(a.Context.Path!=b.Context.Path||!a.Context.Doc.Equals(b.Context.Doc)||ZoneVolumes.IsZone(a.Info.Group)||ZoneVolumes.IsZone(b.Info.Group))return false;
-  var first=Host(a);var last=Host(b);if(first==null||last==null)return false;
-  if(first.Id==last.Id){if(a.Element==null||b.Element==null||a.Element.Id==b.Element.Id||!AssemblyMembership.CanContainMepAssembly(first))return false;evidence.Add(Identity.Pair(a.Info.Key,b.Info.Key)+"; штатная сборочная пара: вложенная деталь и её сборка Revit "+first.Id.IntegerValue+"; исключена из результатов проверки.");return true;}
-  var neighbours=Edges(a.Context,first);bool connected=neighbours.Any(e=>e.To.Owner.Id==last.Id);string proof="прямое физическое соединение Revit";
-  if(!connected)foreach(var edge in neighbours){var member=edge.To.Owner;if(!Bridge(member))continue;var curve=member as MEPCurve;if(curve!=null){var location=curve.Location as LocationCurve;double budget=2*Math.Max(Geometry.PortRadius(edge.From),Geometry.PortRadius(edge.To))*settings.LocalJointMaxDiameters;if(location==null||location.Curve.Length>budget)continue;}if(Edges(a.Context,member).Any(e=>e.From.Id!=edge.To.Id&&e.To.Owner.Id==last.Id)){connected=true;proof=curve==null?"физическое соединение через одну общую соединительную деталь":"физическое соединение через один короткий соединительный участок";break;}}
-  if(!connected&&HasCompactAssemblyPath(a.Context,first,last)){connected=true;proof="компактная цепочка физических соединений через детали и короткие участки";}
-  if(connected)evidence.Add(Identity.Pair(a.Info.Key,b.Info.Key)+"; штатная сборочная пара: "+proof+"; исключена из результатов проверки по правилу соединённых элементов.");
-  return connected;
- }
- bool HasCompactAssemblyPath(Context context,Element first,Element last){
-  var lastPorts=Geometry.Connectors(last).Where(Geometry.Physical).ToList();if(lastPorts.Count==0)return false;double lastRadius=lastPorts.Max(c=>Geometry.PortRadius(c)),pad=settings.ContactToleranceMm/304.8;
-  foreach(var edge in Edges(context,first)){
-   double maximum=2*Math.Max(Geometry.PortRadius(edge.From),lastRadius)*settings.LocalJointMaxDiameters;var queue=new Queue<Route>();queue.Enqueue(new Route{Start=edge.From,Incoming=edge.To,Hops=1,Length=edge.From.Origin.DistanceTo(edge.To.Origin),Visited=new HashSet<int>{first.Id.IntegerValue,edge.To.Owner.Id.IntegerValue}});
-   while(queue.Count>0){var route=queue.Dequeue();if(route.Hops>settings.LocalJointMaxHops||route.Length>maximum+pad)continue;var owner=route.Incoming.Owner;if(owner.Id==last.Id)return true;if(route.Hops>=settings.LocalJointMaxHops||!Bridge(owner))continue;
-    foreach(var next in Edges(context,owner)){int id=next.To.Owner.Id.IntegerValue;if(route.Visited.Contains(id)||next.From.Id==route.Incoming.Id||next.From.Domain!=route.Incoming.Domain)continue;double travel=route.Incoming.Origin.DistanceTo(next.From.Origin);var curve=owner as MEPCurve;if(curve!=null){var location=curve.Location as LocationCurve;if(location==null)continue;travel=Math.Max(travel,location.Curve.Length);}double length=route.Length+travel+next.From.Origin.DistanceTo(next.To.Origin);if(length>maximum+pad)continue;var visited=new HashSet<int>(route.Visited);visited.Add(id);queue.Enqueue(new Route{Start=route.Start,Incoming=next.To,Hops=route.Hops+1,Length=length,Visited=visited});}
-   }
-  }return false;
- }
+
+
  static Element Host(Node node){var insulation=node.Element as InsulationLiningBase;return AssemblyMembership.Root(insulation==null?node.Element:node.Context.Doc.GetElement(insulation.HostElementId));}
  string Key(Context context,Element element){return context.Path+"|"+element.Id.IntegerValue;}
  List<Edge> Edges(Context context,Element element){var key=Key(context,element);List<Edge> found;if(edges.TryGetValue(key,out found))return found;found=new List<Edge>();foreach(var port in Geometry.Connectors(element).Where(Geometry.Physical)){if(!port.IsConnected)continue;foreach(Connector peer in port.AllRefs){if(!Geometry.Physical(peer)||peer.Owner.Id==element.Id||port.Domain!=peer.Domain)continue;if(port.IsConnectedTo(peer))found.Add(new Edge{From=port,To=peer});}}edges[key]=found;return found;}
@@ -59,7 +42,7 @@ internal sealed class LocalConnections {
  public List<Solid> Outside(Node a,Node b,Solid intersection,double tolerance){Pairs(a,b);var pieces=new List<Solid>{intersection};if(changedProfiles.Contains(Identity.Pair(a.Info.Key,b.Info.Key)))return pieces;foreach(var pair in verifiedPairs[Identity.Pair(a.Info.Key,b.Info.Key)]){var remaining=new List<Solid>();foreach(var piece in pieces){if(pair.Item1.Contains(piece)&&pair.Item2.Contains(piece))continue;remaining.AddRange(SocketRegion.Outside(piece,pair.Item1.Planes.Concat(pair.Item2.Planes),tolerance));}pieces=remaining;if(pieces.Count==0)break;}return pieces;}
  bool Separated(Node a,Node b,Solid sa,Solid sb){Pairs(a,b);return verifiedPairs[Identity.Pair(a.Info.Key,b.Info.Key)].Any(p=>p.Item1.Separates(sa,sb)||p.Item2.Separates(sa,sb));}
  public List<Solid> Intersections(Node a,Node b,Solid sa,Solid sb,Scope scope,double tolerance){if(Separated(a,b,sa,sb))return new List<Solid>();Exception failure;try{var intersection=Geometry.Intersect(sa,sb);if(intersection.Volume<=tolerance)return new List<Solid>();var scoped=Geometry.Intersect(intersection,scope.Solid);Pairs(a,b);var key=Identity.Pair(a.Info.Key,b.Info.Key);if(scoped.Volume>tolerance&&!changedProfiles.Contains(key)&&!verifiedPairs[key].Any(p=>p.Item1.Contains(scoped)&&p.Item2.Contains(scoped))&&possible.ContainsKey(key)&&possible[key].Any(p=>p.Item1.Contains(scoped)&&p.Item2.Contains(scoped)))throw new UnverifiedConnection("Пересечение находится в предполагаемой посадке физически соединённых деталей, но размер посадки не подтверждён. Требуется проверка соединения.");return scoped.Volume<=tolerance?new List<Solid>():Outside(a,b,scoped,tolerance);}catch(Exception ex){if(ex is UnverifiedConnection)throw;failure=ex;}
-  if(Pairs(a,b).Count>0)foreach(bool trimA in b.Element is MEPCurve?new[]{false,true}:new[]{true,false})try{var hits=new List<Solid>();foreach(var part in Outside(a,b,trimA?sa:sb,tolerance)){if(Separated(a,b,part,trimA?sb:sa))continue;var intersection=Geometry.Intersect(part,trimA?sb:sa);if(intersection.Volume<=tolerance)continue;intersection=Geometry.Intersect(intersection,scope.Solid);if(intersection.Volume>tolerance)hits.Add(intersection);}return hits;}catch{}
+  if(Pairs(a,b).Count>0)foreach(bool trimA in b.Element is MEPCurve?new[]{false,true}:new[]{true,false})try{var hits=new List<Solid>();foreach(var part in Outside(a,b,trimA?sa:sb,tolerance)){if(Separated(a,b,part,trimA?sb:sa))continue;var intersection=Geometry.Intersect(part,trimA?sb:sa);if(intersection.Volume<=tolerance)continue;intersection=Geometry.Intersect(intersection,scope.Solid);if(intersection.Volume>tolerance)hits.Add(intersection);}return hits;}catch(Exception fallbackError){DiagnosticLog.Record("LocalConnections fallback",fallbackError);}
   throw new InvalidOperationException("Не удалось проверить объём вне штатного соединения.",failure);
  }
 }

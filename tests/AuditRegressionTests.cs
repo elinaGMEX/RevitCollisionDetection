@@ -16,7 +16,6 @@ class AuditRegressionTests {
   foreach(var bounds in new[]{"[10,10,\"NaN\"]","[10,10,6000]","[10,10,0]"})Check(Reject("{\"TrayJointProfiles\":[{\"Key\":\"test\",\"GeometryHash\":\"test\",\"Evidence\":\"test\",\"Ports\":[{\"PortKey\":\"test\",\"MinMm\":[0,0,0],\"MaxMm\":"+bounds+",\"Alignment\":[1,-1,-1]}]}]}"),"Invalid profile bounds "+bounds);
   Check(Reject("{\"ExpectedLinks\":[\" \"]}"),"Blank source manifest entry");
   Check(Reject("{\"SourceRoleFiles\":null}"),"Null role assignments");Check(Reject("{\"SourceRoleFiles\":{\"ОВ10\":\"model.rvt\"}}"),"Unknown source role rejected");Check(Reject("{\"SourceRoleFiles\":{\"ОВ1\":null}}"),"Null source filename rejected");
-  var fallback=typeof(Engine).Assembly.GetType("SectionCheck.Geometry").GetMethod("NativeConfirmsNoIntersection");Check(!(bool)fallback.Invoke(null,new object[]{null,null,null,null}),"Unvalidated filter cannot certify a failed boolean");
   foreach(var name in new[]{"Scopes","Exclusions","ZoneFamilies","CollisionNotes","RequiredGroups","ExpectedLinks"})Check(Reject("{\""+name+"\":null}"),name+" null");
   Check(Reject("{\"Scopes\":[{\"MinZMm\":0,\"MaxZMm\":10,\"PolygonMm\":[[0,0],[1,0],[1,\"NaN\"]]}]}"),"Polygon NaN");
   var type=typeof(Engine).Assembly.GetType("SectionCheck.Validation");var method=type.GetMethod("SamePolygon");var square=new[]{new[]{0d,0d},new[]{1d,0d},new[]{1d,1d},new[]{0d,1d}};

@@ -27,9 +27,13 @@ jobs:
       - name: Build selected channel
         shell: pwsh
         env:
+          SIGNING_KEY_XML: ${{ secrets.SECTIONCHECK_SIGNING_KEY_XML }}
           DELIVERY_MODE: ${{ inputs.mode }}
           NATIVE_PROOF: ${{ inputs.native_acceptance_file }}
         run: |
+          if (!$env:SIGNING_KEY_XML) { throw 'Configure SECTIONCHECK_SIGNING_KEY_XML with the private key matching the pinned publisher key.' }
+          $env:SECTIONCHECK_SIGNING_KEY = Join-Path $env:RUNNER_TEMP 'sectioncheck-signing.xml'
+          [IO.File]::WriteAllText($env:SECTIONCHECK_SIGNING_KEY, $env:SIGNING_KEY_XML)
           ./scripts/Build-Delivery.ps1 -Mode $env:DELIVERY_MODE -NativeAcceptanceFile $env:NATIVE_PROOF -RevitPath (Join-Path $PWD '.build/revit2023')
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:

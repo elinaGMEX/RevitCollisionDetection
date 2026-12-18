@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Autodesk.Revit.DB;
@@ -12,7 +12,7 @@ internal static class Collection {
   foreach(var c in contexts) {
    if(!ComparisonSelection.IncludesModel(settings,SourceCatalog.Key(c.Doc)))continue;
    var phases=c.Doc.Phases.Cast<Phase>().ToList();var phase=String.IsNullOrWhiteSpace(settings.CheckPhaseName)?phases.LastOrDefault():phases.FirstOrDefault(p=>p.Name==settings.CheckPhaseName);
-   if(phase==null&&!String.IsNullOrWhiteSpace(settings.CheckPhaseName))throw new InvalidOperationException("Не найдена стадия проверки в "+c.Doc.Title+": "+settings.CheckPhaseName);
+   if(phase==null&&!String.IsNullOrWhiteSpace(settings.CheckPhaseName)){Coverage.Add(report,"phase_missing","Не найдена стадия проверки в "+c.Doc.Title+": "+settings.CheckPhaseName,"Назначьте доступную стадию и повторите проверку.",c.Path);continue;}
    foreach(var e in new FilteredElementCollector(c.Doc).WherePasses(new LogicalOrFilter(new ElementMulticategoryFilter(categories.Concat(new[]{BuiltInCategory.OST_MechanicalEquipment,BuiltInCategory.OST_ElectricalEquipment,BuiltInCategory.OST_PlumbingFixtures,BuiltInCategory.OST_DuctTerminal}).ToList()),new ElementClassFilter(typeof(FamilyInstance)))).WhereElementIsNotElementType()) {
     if((collected++%32)==0&&cancelled!=null&&cancelled())throw new OperationCanceledException("Проверка отменена при сборе элементов.");
     if(e is InsulationLiningBase&&!settings.CheckInsulation)continue;
@@ -67,7 +67,7 @@ internal static class Collection {
  static double[] PipeConnectorDiameters(Element e){
   if(e.Category==null||e.Category.Id.IntegerValue!=(int)BuiltInCategory.OST_PipeFitting)return null;
   try{return Geometry.Connectors(e).Where(c=>Geometry.Physical(c)&&c.Domain==Domain.DomainPiping&&c.Shape==ConnectorProfileType.Round).Select(c=>c.Radius*2*304.8).Where(d=>d>0&&!Double.IsNaN(d)&&!Double.IsInfinity(d)).Distinct().ToArray();}
-  catch{return null;}
+  catch(Exception fallbackError){DiagnosticLog.Record("Collection path",fallbackError);return null;}
  }
  static ElementInfo Info(Element e,Context c,string group,string system){return new ElementInfo{Key=Identity.Key(c.Doc,c.Path,e),UniqueId=e.UniqueId,Id=e.Id.IntegerValue,Model=Identity.Model(c.Doc),File=String.IsNullOrEmpty(c.Doc.PathName)?c.Doc.Title:c.Doc.PathName,InstancePath=c.Path,Name=e.Name,Group=group,System=system,PipeDiameterMm=PipeDiameter(e),PipeConnectorDiametersMm=PipeConnectorDiameters(e)};}
  static string Group(Element e,out string system) {

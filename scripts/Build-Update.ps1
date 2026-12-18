@@ -23,7 +23,19 @@ $loaderHash=(Get-FileHash -LiteralPath (Join-Path $temporary 'SectionCheck.Loade
 $previous=@(Get-ChildItem -LiteralPath $FeedRoot -Filter update.json -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1)
 if($previous.Count){$before=Get-Content -LiteralPath $previous[0].FullName -Raw | ConvertFrom-Json;if($before.LoaderSha256 -ne $loaderHash){$RequiresRestart=$true}}
 $manifest=[ordered]@{SourceFingerprint=(& (Join-Path $PSScriptRoot 'Get-SourceFingerprint.ps1'));Id=$BuildId;Version=[Reflection.AssemblyName]::GetAssemblyName((Join-Path $temporary $name)).Version.ToString();Channel=$Channel;RuntimeFile=$name;Sha256=(Get-FileHash -LiteralPath (Join-Path $temporary $name)).Hash;LoaderApi=1;RequiresRestart=[bool]$RequiresRestart;LoaderSha256=$loaderHash;AssistantSha256=(Get-FileHash -LiteralPath (Join-Path $temporary 'UpdateAssistant.exe')).Hash;Changes=$Changes;CreatedUtc=[DateTime]::UtcNow.ToString('o')}
+$keyPath=$env:SECTIONCHECK_SIGNING_KEY
+if(!$keyPath){$keyPath=Join-Path $repo '.build/review-signing/private.xml'}
+if(!(Test-Path -LiteralPath $keyPath)){throw 'Signing key missing. Set SECTIONCHECK_SIGNING_KEY to the private RSA XML key matching UpdateTrust.PublicKeyXml.'}
+
+
+$payload=[object[]]@('1',$manifest.Id,$manifest.Version,$manifest.Channel,$manifest.RuntimeFile,$manifest.Sha256,$manifest.Changes,$manifest.CreatedUtc,$manifest.LoaderSha256,$manifest.AssistantSha256,$manifest.LoaderApi.ToString([Globalization.CultureInfo]::InvariantCulture),$manifest.RequiresRestart.ToString().ToLowerInvariant(),$manifest.SourceFingerprint)
+$rsa=New-Object Security.Cryptography.RSACryptoServiceProvider
+try{
+ $rsa.FromXmlString([IO.File]::ReadAllText($keyPath))
+ $manifest.Signature=[Convert]::ToBase64String($rsa.SignData([Text.Encoding]::UTF8.GetBytes((($payload | ForEach-Object {if($null -eq $_){'~'}else{[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$_))}}) -join "`n")),[Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256')))
+}finally{$rsa.Dispose()}
 [IO.File]::WriteAllText((Join-Path $temporary 'update.json'),($manifest|ConvertTo-Json),[Text.UTF8Encoding]::new($false))
+& (Join-Path $PSScriptRoot 'Verify-Update.ps1') -Folder $temporary | Out-Host
 New-Item -ItemType Directory -Path $FeedRoot -Force | Out-Null
 Move-Item -LiteralPath $temporary -Destination $destination
 Compress-Archive -LiteralPath $destination -DestinationPath ($destination+'.zip')

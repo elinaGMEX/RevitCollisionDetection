@@ -19,9 +19,9 @@ internal static class Collisions {
     if(!Geometry.Overlap(a.Min,a.Max,b.Min,b.Max,broadPad))continue;
     string key=Identity.Pair(a.Info.Key,b.Info.Key);report.CandidatePairs++;
     if(exclusions.Contains(key)){report.Excluded++;hidden.Add(key);continue;}
-    if(SameInsulationHost(a,b)||StandardAssemblies.IsExpectedPair(a,b)||connections.IsAssemblyPair(a,b)){report.StandardPairs.Add(key);continue;}
+    if(SameInsulationHost(a,b)||StandardAssemblies.IsExpectedPair(a,b)){report.StandardPairs.Add(key);continue;}
     if(!a.Info.HasBody||!b.Info.HasBody)continue;
-    var failures=new List<string>();var hits=new List<Issue>();XYZ contact=null;bool nativeFallbackUsed=false;
+    var failures=new List<string>();var hits=new List<Issue>();XYZ contact=null;
     if(a.Errors.Count>0||b.Errors.Count>0)failures.Add("Неполные данные геометрии элемента; см. реестр элементов");
     foreach(var pa in a.Parts)foreach(var pb in b.Parts) {
      if(!Geometry.Overlap(pa.Min,pa.Max,pb.Min,pb.Max,broadPad))continue;
@@ -40,15 +40,13 @@ internal static class Collisions {
       }
      }catch(Exception ex){
       if(ex is LocalConnections.UnverifiedConnection)failures.Add("Соединение: "+ex.Message);
-      else if(Geometry.NativeConfirmsNoIntersection(a,pa.Solid,b,pb.Solid))nativeFallbackUsed=true;
       else failures.Add("Solid: "+ex.Message+(ex.InnerException==null?"":"; причина: "+ex.InnerException.Message));
      }
     }
     if(hits.Count==0&&failures.Count==0&&settings.MinimumClearanceMm>0)try{bool verified;var gap=Clearance.Check(a,b,scope,settings,connections,out verified);if(gap!=null)hits.Add(gap);else if(!verified)failures.Add("Зазор: не удалось достоверно подтвердить минимальное расстояние вне штатного соединения.");}catch(Exception ex){failures.Add("Зазор: "+ex.Message);}
     report.TestedPairs++;
     if(failures.Count==0)tested.Add(key);
-    if(nativeFallbackUsed&&failures.Count==0&&hits.Count==0)report.NativeClearedPairs.Add(key);
-    if(hits.Count>0){var issue=hits[0];issue.IntersectionPointsMm=hits.Where(h=>h.PointMm!=null).Select(h=>h.PointMm).ToArray();issue.IntersectionKinds=hits.Select(h=>h.Kind).Distinct().ToArray();report.Remaining.Add(issue);}
+    if(hits.Count>0){var issue=hits.OrderBy(h=>h.Kind=="Физическое пересечение"?0:h.Kind=="Пересечение изоляции"?1:2).First();issue.IntersectionPointsMm=hits.Where(h=>h.PointMm!=null).Select(h=>h.PointMm).ToArray();issue.IntersectionKinds=hits.Select(h=>h.Kind).Distinct().ToArray();report.Remaining.Add(issue);}
     if(failures.Count>0)report.Unverified.Add(new Issue{Key=key,A=a.Info,B=b.Info,Group=group,Kind="Не проверено",Reason=failures.All(s=>s.StartsWith("Solid:"))?"Пересечение не удалось вычислить однозначно даже после повторной геометрической проверки. Требуется проверка этой пары.":String.Join("; ",failures.Distinct()),TechnicalReason=String.Join("; ",failures.Distinct())});
     if(hits.Count==0&&contact!=null)report.Touches.Add(new Issue{Key=key,A=a.Info,B=b.Info,Group=group,Kind="Касание",PointMm=Geometry.Mm(contact)});
    }

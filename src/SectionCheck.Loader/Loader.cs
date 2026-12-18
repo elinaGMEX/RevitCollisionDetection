@@ -9,7 +9,7 @@ using Autodesk.Revit.Attributes;
 using SectionCheck.Updates;
 namespace SectionCheck.Loader {
  public sealed class App:IExternalApplication,IExternalEventHandler {
-  public static App Instance;public UpdateManager Manager;public string Root;public string LoaderHash;string restartNotice;ExternalEvent wake;UpdateWindow window;string pending;bool rollback;DateTime nextPoll;bool switching;PushButton mainButton;
+  public static App Instance;public UpdateManager Manager;public string Root;public string LoaderHash;string restartNotice;System.Threading.Tasks.Task<PollResult> poll;DateTime pollStarted;bool pollExpired;sealed class PollResult{public UpdateManifest Manifest;public string Fingerprint;}ExternalEvent wake;UpdateWindow window;string pending;bool rollback;DateTime nextPoll;bool switching;PushButton mainButton;
   public Result OnStartup(UIControlledApplication application){
    if(Instance!=null)return Result.Succeeded;Root=Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);LoaderHash=UpdateJson.Hash(Assembly.GetExecutingAssembly().Location);Manager=new UpdateManager(new UpdateStore(Root)){ConfigureCallback=new Action(ShowUpdates)};
    try{Manager.Start();var panel=application.GetRibbonPanels().FirstOrDefault(p=>p.Name=="Координация инженерных сетей")??application.CreateRibbonPanel("Координация инженерных сетей");if(panel.GetItems().Any(i=>i.Name=="SectionCheck"))throw new InvalidOperationException("Уже зарегистрирована прежняя кнопка плагина. Оставьте один SectionCheck.addin и перезапустите Revit.");
@@ -28,7 +28,20 @@ namespace SectionCheck.Loader {
   public void Execute(UIApplication ui){/* Activation occurs only on the next Idling callback, outside active native commands. */}
   public string GetName(){return "Безопасное переключение версии координации";}
   void OnIdle(object sender,Autodesk.Revit.UI.Events.IdlingEventArgs args){SectionCheck.RibbonAppearance.OnIdle(sender,args);var ui=sender as UIApplication;if(ui==null||switching||!Safe(ui)||Manager.Current.Busy)return;
-   if(DateTime.UtcNow>=nextPoll){nextPoll=DateTime.UtcNow.AddSeconds(2);try{var state=Manager.Store.Read();if(state.Channel=="DEV"&&state.AutoDev&&pending==null&&!rollback){var next=Manager.Store.Available(state).FirstOrDefault();if(next!=null&&Manager.IsNewer(next)){if(NeedsRestart(next)){if(restartNotice!=next.Id){restartNotice=next.Id;Log("AVAILABLE RESTART REQUIRED "+next.Id);}}else{Manager.Store.Stage(Path.Combine(state.Feed,next.Id));pending=next.Id;}}}}catch(Exception ex){Log("POLL ERROR "+ex.Message);}}
+   if(poll!=null){
+    if(DateTime.UtcNow-pollStarted>TimeSpan.FromSeconds(10)&&!pollExpired){pollExpired=true;Log("POLL TIMEOUT: результат будет отброшен; новый опрос ждёт завершения текущего.");}
+    if(poll.IsCompleted){var completed=poll;poll=null;try{var result=completed.GetAwaiter().GetResult();if(!pollExpired&&result!=null&&pending==null&&!rollback&&Manager.Store.Read().LoadedFingerprint==result.Fingerprint&&Manager.IsNewer(result.Manifest)){if(NeedsRestart(result.Manifest)){if(restartNotice!=result.Manifest.Id){restartNotice=result.Manifest.Id;Log("AVAILABLE RESTART REQUIRED "+restartNotice);}}else pending=result.Manifest.Id;}}catch(Exception ex){Log("POLL ERROR "+ex.Message);}}
+   }
+   if(poll==null&&DateTime.UtcNow>=nextPoll&&pending==null&&!rollback){
+    nextPoll=DateTime.UtcNow.AddSeconds(30);pollStarted=DateTime.UtcNow;pollExpired=false;
+    var store=Manager.Store;
+    poll=System.Threading.Tasks.Task.Factory.StartNew(()=>{
+     var state=store.Read();if(state.Channel!="DEV"||!state.AutoDev)return null;
+     var next=store.Available(state).FirstOrDefault();if(next==null)return null;
+     UpdateTrust.Verify(next,true);next=store.Stage(Path.Combine(state.Feed,next.Id));UpdateTrust.Verify(next,true);
+     return new PollResult{Manifest=next,Fingerprint=state.LoadedFingerprint};
+    });
+   }
    if(pending==null&&!rollback)return;string id=pending;bool undo=rollback;pending=null;rollback=false;switching=true;
    try{if(undo)Manager.Rollback(()=>Safe(ui));else{if(NeedsRestart(Manager.Store.Get(id)))throw new InvalidOperationException("Этот комплект требует помощника перезапуска.");Manager.Activate(id,true,()=>Safe(ui));}Configure();Log("ACTIVE "+Manager.Current.Call("Diagnostics"));if(window!=null&&!window.IsDisposed){window.Message="Версия применена. Откройте инструмент кнопкой координации.";window.RefreshStatus();}}
    catch(Exception ex){Log("SWITCH ERROR "+ex);if(window!=null&&!window.IsDisposed){window.Message=ex.Message;window.RefreshStatus();}else TaskDialog.Show("Обновление координации",ex.Message);}finally{switching=false;}
