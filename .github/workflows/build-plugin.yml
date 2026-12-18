@@ -97,3 +97,33 @@ jobs:
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest --notes-file release-notes.md
           printf '### Готовый плагин\n\n[Скачать актуальный ZIP](%s/%s/releases/latest/download/RevitCollisionDetection-Revit2023.zip)\n' \
             "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+
+  signed-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/0.1.20'
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout validated release
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Restore pinned Revit references
+        shell: pwsh
+        run: ./scripts/Restore-RevitApi.ps1
+      - name: Build signed RELEASE with native acceptance
+        shell: pwsh
+        env:
+          SIGNING_KEY_XML: ${{ secrets.SECTIONCHECK_SIGNING_KEY_XML }}
+        run: |
+          if (!$env:SIGNING_KEY_XML) { throw 'SECTIONCHECK_SIGNING_KEY_XML is required.' }
+          $env:SECTIONCHECK_SIGNING_KEY = Join-Path $env:RUNNER_TEMP 'sectioncheck-signing.xml'
+          [IO.File]::WriteAllText($env:SECTIONCHECK_SIGNING_KEY, $env:SIGNING_KEY_XML)
+          ./scripts/Build-Delivery.ps1 -Mode RELEASE -NativeAcceptanceFile docs/VALIDATION-REVIEW-0.1.31.json -RevitPath (Join-Path $PWD '.build/revit2023')
+      - name: Upload signed RELEASE
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Revit2023-signed-RELEASE
+          path: dist/updates/RELEASE
+          if-no-files-found: error
+          retention-days: 90
