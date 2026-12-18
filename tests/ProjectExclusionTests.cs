@@ -247,23 +247,30 @@ class ProjectExclusionTests
                 == 3,
             "Independent storage records are preserved"
         );
-        var controller = typeof(Settings).Assembly.GetType("SectionCheck.CheckController");
-        var resolve = controller.GetMethod(
-            "ResolveConfigPath",
-            BindingFlags.Static | BindingFlags.NonPublic
-        );
-        Check(
-            (string)resolve.Invoke(null, new object[] { null })
-                == Path.Combine(
-                    Path.GetDirectoryName(typeof(Settings).Assembly.Location),
-                    "settings.json"
-                ),
-            "Installer null path resolves beside runtime"
-        );
-        Check(
-            (string)resolve.Invoke(null, new object[] { "custom.json" }) == "custom.json",
-            "Loader explicit path is preserved"
-        );
+        if (Environment.GetEnvironmentVariable("SECTIONCHECK_REFERENCE_ONLY") != "1")
+        {
+            var controller = typeof(Settings).Assembly.GetType("SectionCheck.CheckController");
+            var resolve = controller.GetMethod(
+                "ResolveConfigPath",
+                BindingFlags.Static | BindingFlags.NonPublic
+            );
+            Check(
+                (string)resolve.Invoke(null, new object[] { null })
+                    == Path.Combine(
+                        Path.GetDirectoryName(typeof(Settings).Assembly.Location),
+                        "settings.json"
+                    ),
+                "Installer null path resolves beside runtime"
+            );
+            Check(
+                (string)resolve.Invoke(null, new object[] { "custom.json" }) == "custom.json",
+                "Loader explicit path is preserved"
+            );
+        }
+        else
+            Console.WriteLine(
+                "The 2 Revit UI controller path checks require native Revit; shared-data checks run below."
+            );
         if (args.Length > 1)
         {
             string source = File.ReadAllText(args[1]);
