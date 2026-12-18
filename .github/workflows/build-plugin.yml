@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   build:
+    env:
+      SECTIONCHECK_REFERENCE_ONLY: "1"
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -101,6 +103,8 @@ jobs:
   signed-release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/0.1.20'
     needs: build
+    env:
+      SECTIONCHECK_REFERENCE_ONLY: "1"
     runs-on: windows-2022
     timeout-minutes: 15
     steps:

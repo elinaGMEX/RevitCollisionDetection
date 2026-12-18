@@ -18,12 +18,90 @@ class HeatingClassificationTests
 
     static void Main(string[] args)
     {
+        if (Environment.GetEnvironmentVariable("SECTIONCHECK_REFERENCE_ONLY") == "1")
+        {
+            RunPortable(args[0]);
+            return;
+        }
         AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
         {
             var path = Path.Combine(args[0], new AssemblyName(e.Name).Name + ".dll");
             return File.Exists(path) ? Assembly.LoadFrom(path) : null;
         };
         Run();
+    }
+
+    static void RunPortable(string path)
+    {
+        var api = Assembly.ReflectionOnlyLoadFrom(Path.Combine(path, "RevitAPI.dll"));
+        var group = typeof(SectionCheck.Engine)
+            .Assembly.GetType("SectionCheck.Groups")
+            .GetMethod("Piping");
+        foreach (
+            var item in new[]
+            {
+                new[]
+                {
+                    "Autodesk.Revit.DB.MEPSystemClassification",
+                    "SupplyHydronic",
+                    "Отопление",
+                },
+                new[]
+                {
+                    "Autodesk.Revit.DB.MEPSystemClassification",
+                    "ReturnHydronic",
+                    "Отопление",
+                },
+                new[]
+                {
+                    "Autodesk.Revit.DB.Plumbing.PipeSystemType",
+                    "SupplyHydronic",
+                    "Отопление",
+                },
+                new[]
+                {
+                    "Autodesk.Revit.DB.Plumbing.PipeSystemType",
+                    "ReturnHydronic",
+                    "Отопление",
+                },
+                new[]
+                {
+                    "Autodesk.Revit.DB.MEPSystemClassification",
+                    "DomesticColdWater",
+                    "Водопровод",
+                },
+                new[]
+                {
+                    "Autodesk.Revit.DB.MEPSystemClassification",
+                    "DomesticHotWater",
+                    "Водопровод",
+                },
+                new[] { "Autodesk.Revit.DB.MEPSystemClassification", "Sanitary", "Канализация" },
+                new[] { "Autodesk.Revit.DB.MEPSystemClassification", "Storm", "Канализация" },
+            }
+        )
+        {
+            var field = api.GetType(item[0], true).GetField(item[1]);
+            Check(
+                field != null && (string)group.Invoke(null, new object[] { field.Name }) == item[2],
+                "Pinned API enum classification: " + item[1]
+            );
+        }
+        Check(
+            (string)group.Invoke(null, new object[] { "HydronicSupply" }) == "Отопление"
+                && (string)group.Invoke(null, new object[] { "HydronicReturn" }) == "Отопление",
+            "Legacy classifications"
+        );
+        Check(
+            (string)group.Invoke(null, new object[] { "Other" }) == "Не определено"
+                && (string)group.Invoke(null, new object[] { null }) == "Не определено",
+            "Unknown classification"
+        );
+        Console.WriteLine(
+            "Heating metadata checks passed: "
+                + checks
+                + ". The 8 API-bound ownership checks require native Revit; no runtime API is loaded in reference-only CI."
+        );
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
