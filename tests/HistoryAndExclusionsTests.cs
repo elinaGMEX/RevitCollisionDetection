@@ -242,6 +242,21 @@ class HistoryAndExclusionsTests
             catalog.Errors.Count == 1 && catalog.Entries.Count == 3,
             "Corrupt entry does not hide readable history"
         );
+        var malformed = Report();
+        malformed.SectionReports = null;
+        File.WriteAllText(
+            Path.Combine(folder, "History", "run-null-lists.json"),
+            Json.Write(new CheckHistoryEntry { Report = malformed })
+        );
+        var brokenLegacy = Report();
+        brokenLegacy.Remaining.Add(null);
+        File.WriteAllText(Path.Combine(folder, "section-malformed.json"), Json.Write(brokenLegacy));
+        catalog = CheckHistory.List(folder, "project");
+        Check(
+            catalog.Errors.Count == 3 && catalog.Entries.Count == 3,
+            "Malformed collections in new and legacy reports cannot hide valid history"
+        );
+        File.Delete(Path.Combine(folder, "section-malformed.json"));
         ReportRetention.Cleanup(folder, 1, 1, combined.RunId);
         Check(
             File.ReadAllText(archive) == original,

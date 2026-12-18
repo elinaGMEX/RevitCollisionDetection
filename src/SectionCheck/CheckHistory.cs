@@ -122,6 +122,7 @@ namespace SectionCheck
                 throw new InvalidDataException(
                     "История повреждена или относится к другому проекту."
                 );
+            ValidateReport(entry.Report);
             if (
                 entry.Exclusions != null
                 && entry.Exclusions.Any(e => e == null || e.Model != model)
@@ -163,8 +164,7 @@ namespace SectionCheck
                         || known.Contains(report.RunId)
                     )
                         continue;
-                    if (String.IsNullOrEmpty(report.RunId))
-                        throw new InvalidDataException("Отсутствует номер запуска.");
+                    ValidateReport(report);
                     entries.Add(new CheckHistoryEntry { Report = report, Path = file });
                     known.Add(report.RunId);
                 }
@@ -180,6 +180,30 @@ namespace SectionCheck
                 .OrderByDescending(e => Time(e.Report.StartedUtc))
                 .ToList();
             return catalog;
+        }
+
+        static void ValidateReport(CheckReport report)
+        {
+            if (
+                report == null
+                || String.IsNullOrEmpty(report.RunId)
+                || report.SelectedSections == null
+                || report.SelectedFloors == null
+                || report.SelectedFloors.Any(f => f == null)
+                || report.SectionReports == null
+                || report.Remaining == null
+                || report.Unverified == null
+                || report.Touches == null
+                || report.Resolved == null
+                || report
+                    .Remaining.Concat(report.Unverified)
+                    .Concat(report.Touches)
+                    .Concat(report.Resolved)
+                    .Any(i => i == null)
+            )
+                throw new InvalidDataException("В записи истории отсутствуют данные результатов.");
+            foreach (var section in report.SectionReports)
+                ValidateReport(section);
         }
 
         static DateTimeOffset Time(string value)

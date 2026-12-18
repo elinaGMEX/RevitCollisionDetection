@@ -146,7 +146,11 @@ public sealed class ReviewNativeAcceptance : IExternalEventHandler
         finally
         {
             if (test != null && test.IsValidObject)
+            {
+                if (ui.ActiveUIDocument != null && ui.ActiveUIDocument.Document.Equals(test))
+                    ui.OpenAndActivateDocument(original.PathName);
                 test.Close(false);
+            }
         }
     }
 

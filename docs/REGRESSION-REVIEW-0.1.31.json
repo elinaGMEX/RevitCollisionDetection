@@ -1,0 +1,87 @@
+{
+  "Success": true,
+  "Suites": [
+    {
+      "Suite": "AdditionalSelection",
+      "Passed": true
+    },
+    {
+      "Suite": "AuditRegression",
+      "Passed": true
+    },
+    {
+      "Suite": "ComparisonSelection",
+      "Passed": true
+    },
+    {
+      "Suite": "Coordination",
+      "Passed": true
+    },
+    {
+      "Suite": "ExclusionUx",
+      "Passed": true
+    },
+    {
+      "Suite": "FilterLayout",
+      "Passed": true
+    },
+    {
+      "Suite": "HeatingClassification",
+      "Passed": true
+    },
+    {
+      "Suite": "HistoryAndExclusions",
+      "Passed": true
+    },
+    {
+      "Suite": "PersistenceAndWindow",
+      "Passed": true
+    },
+    {
+      "Suite": "PipeDiameterFilter",
+      "Passed": true
+    },
+    {
+      "Suite": "Presentation",
+      "Passed": true
+    },
+    {
+      "Suite": "ProjectExclusions",
+      "Passed": true
+    },
+    {
+      "Suite": "RequiredSources",
+      "Passed": true
+    },
+    {
+      "Suite": "ResultPaneAndBasement",
+      "Passed": true
+    },
+    {
+      "Suite": "ReviewRegression",
+      "Passed": true
+    },
+    {
+      "Suite": "SectionSelection",
+      "Passed": true
+    },
+    {
+      "Suite": "SignatureStability",
+      "Passed": true
+    },
+    {
+      "Suite": "Updates",
+      "Passed": true
+    },
+    {
+      "Suite": "UxRelease",
+      "Passed": true
+    },
+    {
+      "Suite": "WindowLayout",
+      "Passed": true
+    }
+  ],
+  "CompletedUtc": "2026-12-18T13:37:19.0232073Z",
+  "SourceFingerprint": "77E35E490B7569F3A45DAE826E040C5DC66013135E6BEDB735F27688BA423462"
+}

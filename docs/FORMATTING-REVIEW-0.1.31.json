@@ -1,0 +1,15 @@
+{
+  "Success": true,
+  "Files": 126,
+  "Configurations": [
+    "production",
+    "UPDATE_TESTS"
+  ],
+  "AllowedChanges": [
+    "trivia",
+    "using order",
+    "trailing commas"
+  ],
+  "XmlProjects": 2,
+  "Commit": "3dc21d3"
+}

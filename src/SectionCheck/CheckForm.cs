@@ -307,10 +307,11 @@ namespace SectionCheck
             Refresh();
             var progress = new CheckProgress(Screen.FromControl(this).WorkingArea);
             var elapsed = System.Diagnostics.Stopwatch.StartNew();
-            var settings = Settings.Load(config);
+            var settings = new Settings();
             var results = new List<CheckReport>();
             try
             {
+                settings = Settings.Load(config);
                 historyEntry = null;
                 var document = app.ActiveUIDocument.Document;
                 ProjectExclusions.Apply(document, settings);
