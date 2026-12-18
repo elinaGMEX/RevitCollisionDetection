@@ -13,7 +13,7 @@ namespace SectionCheck.Updater
     {
         public static void RestoreBackup(UpdateStore store, string backupId)
         {
-            if (!System.Text.RegularExpressions.Regex.IsMatch(backupId ?? "", @"^[0-9-]+$"))
+            if (!System.Text.RegularExpressions.Regex.IsMatch(backupId ?? "", @"^[0-9a-f-]+$"))
                 throw new InvalidDataException("Некорректная резервная копия.");
             if (Process.GetProcessesByName("Revit").Any())
                 throw new InvalidOperationException("Дождитесь штатного завершения Revit.");
@@ -36,6 +36,8 @@ namespace SectionCheck.Updater
                     store.Root,
                     "Backups",
                     DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff")
+                        + "-"
+                        + Guid.NewGuid().ToString("N")
                 );
                 Directory.CreateDirectory(safety);
                 if (File.Exists(manifest))
@@ -157,6 +159,8 @@ namespace SectionCheck.Updater
                     store.Root,
                     "Backups",
                     DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff")
+                        + "-"
+                        + Guid.NewGuid().ToString("N")
                 );
                 Directory.CreateDirectory(backup);
                 string helper = Path.Combine(store.Root, "UpdateAssistant.exe");

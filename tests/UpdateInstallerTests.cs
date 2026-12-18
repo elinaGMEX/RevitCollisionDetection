@@ -68,6 +68,12 @@ class UpdateInstallerTests
             "Reinstall retains previous files"
         );
         Check(File.ReadAllText(settings) == "user config", "Reinstall preserves settings");
+        for (int attempt = 0; attempt < 10; attempt++)
+            Installer.Apply(store, version.Id);
+        Check(
+            Directory.GetDirectories(Path.Combine(store.Root, "Backups")).Length == 12,
+            "Rapid repeated installs create distinct backup folders"
+        );
         string crafted = Path.Combine(root, "crafted.zip");
         using (var source = ZipFile.OpenRead(args[0]))
         using (var target = ZipFile.Open(crafted, ZipArchiveMode.Create))
